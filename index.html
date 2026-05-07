@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 脑炸：当 AI 跑得比大脑快</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap');
+
+  :root {
+    --bg-dark: #0a0a1a;
+    --bg-card: #12122a;
+    --accent: #6c5ce7;
+    --accent2: #fd79a8;
+    --accent3: #00cec9;
+    --accent4: #fdcb6e;
+    --text: #e8e8f0;
+    --text-dim: #8888aa;
+    --gradient1: linear-gradient(135deg, #6c5ce7, #a29bfe);
+    --gradient2: linear-gradient(135deg, #fd79a8, #e84393);
+    --gradient3: linear-gradient(135deg, #00cec9, #0984e3);
+    --gradient4: linear-gradient(135deg, #fdcb6e, #e17055);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg-dark);
+    color: var(--text);
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  .slide {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 60px 80px;
+    opacity: 0;
+    transform: translateX(60px);
+    transition: all 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+  }
+
+  .slide.active {
+    opacity: 1;
+    transform: translateX(0);
+    pointer-events: all;
+  }
+
+  .slide.prev {
+    opacity: 0;
+    transform: translateX(-60px);
+  }
+
+  /* Navigation */
+  .nav {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 8px;
+    z-index: 100;
+  }
+
+  .nav-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.15);
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+
+  .nav-dot.active {
+    background: var(--accent);
+    box-shadow: 0 0 12px var(--accent);
+    width: 30px;
+    border-radius: 5px;
+  }
+
+  .page-num {
+    position: fixed;
+    bottom: 30px;
+    right: 40px;
+    font-size: 14px;
+    color: var(--text-dim);
+    z-index: 100;
+  }
+
+  .hint {
+    position: fixed;
+    bottom: 30px;
+    left: 40px;
+    font-size: 12px;
+    color: var(--text-dim);
+    z-index: 100;
+    opacity: 0.5;
+  }
+
+  /* Typography */
+  h1 {
+    font-size: 3.2em;
+    font-weight: 900;
+    line-height: 1.2;
+    margin-bottom: 20px;
+  }
+
+  h2 {
+    font-size: 2.4em;
+    font-weight: 700;
+    line-height: 1.3;
+    margin-bottom: 16px;
+  }
+
+  h3 {
+    font-size: 1.6em;
+    font-weight: 500;
+    margin-bottom: 12px;
+  }
+
+  p, li {
+    font-size: 1.2em;
+    line-height: 1.8;
+    color: var(--text);
+  }
+
+  .subtitle {
+    font-size: 1.4em;
+    color: var(--text-dim);
+    font-weight: 300;
+    margin-top: 10px;
+  }
+
+  .highlight {
+    background: var(--gradient1);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .highlight2 {
+    background: var(--gradient2);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .highlight3 {
+    background: var(--gradient3);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .highlight4 {
+    background: var(--gradient4);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .big-number {
+    font-size: 4em;
+    font-weight: 900;
+    line-height: 1;
+  }
+
+  .quote {
+    font-size: 1.5em;
+    font-style: italic;
+    border-left: 4px solid var(--accent);
+    padding: 20px 30px;
+    background: rgba(108, 92, 231, 0.08);
+    border-radius: 0 12px 12px 0;
+    margin: 20px 0;
+    max-width: 800px;
+  }
+
+  .quote-author {
+    font-size: 0.9em;
+    color: var(--text-dim);
+    font-style: normal;
+    margin-top: 10px;
+    display: block;
+  }
+
+  /* Layout helpers */
+  .center { text-align: center; }
+  .left { text-align: left; width: 100%; max-width: 1000px; }
+  .wide { max-width: 1100px; width: 100%; }
+
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 40px;
+    width: 100%;
+    max-width: 1100px;
+  }
+
+  .three-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 24px;
+    width: 100%;
+    max-width: 1100px;
+  }
+
+  .card {
+    background: var(--bg-card);
+    border-radius: 16px;
+    padding: 32px;
+    border: 1px solid rgba(255,255,255,0.06);
+    transition: transform 0.3s, box-shadow 0.3s;
+  }
+
+  .card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 40px rgba(0,0,0,0.3);
+  }
+
+  .card h3 { font-size: 1.3em; margin-bottom: 12px; }
+  .card p { font-size: 1em; color: var(--text-dim); line-height: 1.6; }
+
+  .card-accent { border-top: 3px solid var(--accent); }
+  .card-pink { border-top: 3px solid var(--accent2); }
+  .card-teal { border-top: 3px solid var(--accent3); }
+  .card-yellow { border-top: 3px solid var(--accent4); }
+
+  /* Checklist */
+  .checklist {
+    list-style: none;
+    max-width: 700px;
+    text-align: left;
+  }
+
+  .checklist li {
+    padding: 10px 0;
+    font-size: 1.15em;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    opacity: 0;
+    animation: fadeInUp 0.4s forwards;
+  }
+
+  .checklist li:nth-child(1) { animation-delay: 0.1s; }
+  .checklist li:nth-child(2) { animation-delay: 0.2s; }
+  .checklist li:nth-child(3) { animation-delay: 0.3s; }
+  .checklist li:nth-child(4) { animation-delay: 0.4s; }
+  .checklist li:nth-child(5) { animation-delay: 0.5s; }
+  .checklist li:nth-child(6) { animation-delay: 0.6s; }
+  .checklist li:nth-child(7) { animation-delay: 0.7s; }
+  .checklist li:nth-child(8) { animation-delay: 0.8s; }
+
+  .check-icon {
+    width: 22px; height: 22px;
+    border: 2px solid var(--accent2);
+    border-radius: 4px;
+    flex-shrink: 0;
+    margin-top: 4px;
+  }
+
+  /* Data grid */
+  .data-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 20px;
+    width: 100%;
+    max-width: 1100px;
+  }
+
+  .data-item {
+    background: var(--bg-card);
+    border-radius: 16px;
+    padding: 28px;
+    text-align: center;
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .data-item .big-number { font-size: 2.8em; margin-bottom: 8px; }
+  .data-item .label { font-size: 0.85em; color: var(--text-dim); }
+  .data-item .note { font-size: 0.75em; color: rgba(255,255,255,0.3); margin-top: 6px; }
+
+  /* Stress reactions */
+  .reaction-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 24px;
+    max-width: 1000px;
+    width: 100%;
+  }
+
+  .reaction {
+    text-align: center;
+    padding: 30px 20px;
+    background: var(--bg-card);
+    border-radius: 16px;
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .reaction .emoji { font-size: 3em; margin-bottom: 12px; }
+  .reaction .rname { font-size: 1.3em; font-weight: 700; margin-bottom: 8px; }
+  .reaction .rdesc { font-size: 0.95em; color: var(--text-dim); }
+
+  /* Strategy number */
+  .strat-num {
+    font-size: 6em;
+    font-weight: 900;
+    opacity: 0.08;
+    position: absolute;
+    top: 40px;
+    right: 60px;
+    line-height: 1;
+  }
+
+  /* Progress bar */
+  .progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 3px;
+    background: var(--gradient1);
+    z-index: 200;
+    transition: width 0.4s ease;
+  }
+
+  /* Value table */
+  .value-table {
+    width: 100%;
+    max-width: 900px;
+    border-collapse: separate;
+    border-spacing: 0 8px;
+  }
+
+  .value-table tr {
+    background: var(--bg-card);
+  }
+
+  .value-table td {
+    padding: 16px 24px;
+    font-size: 1.1em;
+  }
+
+  .value-table td:first-child {
+    border-radius: 10px 0 0 10px;
+    color: var(--text-dim);
+    width: 40%;
+  }
+
+  .value-table td:last-child {
+    border-radius: 0 10px 10px 0;
+    font-weight: 500;
+  }
+
+  .value-table .arrow {
+    color: var(--accent3);
+    padding: 0 8px;
+    font-size: 1.2em;
+  }
+
+  /* Action cards */
+  .action-timeline {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 24px;
+    max-width: 1000px;
+    width: 100%;
+  }
+
+  .action-card {
+    background: var(--bg-card);
+    border-radius: 16px;
+    padding: 28px;
+    border: 1px solid rgba(255,255,255,0.06);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .action-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 4px;
+  }
+
+  .action-card:nth-child(1)::before { background: var(--gradient3); }
+  .action-card:nth-child(2)::before { background: var(--gradient1); }
+  .action-card:nth-child(3)::before { background: var(--gradient2); }
+
+  .action-card .time-label {
+    font-size: 0.85em;
+    color: var(--accent3);
+    font-weight: 500;
+    margin-bottom: 12px;
+    text-transform: uppercase;
+  }
+
+  .action-card:nth-child(2) .time-label { color: var(--accent); }
+  .action-card:nth-child(3) .time-label { color: var(--accent2); }
+
+  .action-card p { font-size: 1.05em; line-height: 1.7; }
+
+  /* Final slide */
+  .final-text {
+    font-size: 2.2em;
+    font-weight: 700;
+    line-height: 1.6;
+    max-width: 800px;
+    text-align: center;
+  }
+
+  /* Comparison */
+  .vs-container {
+    display: flex;
+    align-items: center;
+    gap: 30px;
+    max-width: 900px;
+  }
+
+  .vs-box {
+    flex: 1;
+    padding: 30px;
+    border-radius: 16px;
+    background: var(--bg-card);
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .vs-box.bad { border-color: rgba(253, 121, 168, 0.3); }
+  .vs-box.good { border-color: rgba(0, 206, 201, 0.3); }
+  .vs-label { font-size: 0.85em; color: var(--text-dim); margin-bottom: 8px; }
+  .vs-text { font-size: 1.2em; font-weight: 500; line-height: 1.6; }
+  .vs-arrow { font-size: 1em; color: var(--text-dim); }
+  .vs-result { font-size: 0.95em; color: var(--text-dim); margin-top: 10px; }
+
+  /* Animations */
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 0.6; }
+    50% { opacity: 1; }
+  }
+
+  .animate-in {
+    opacity: 0;
+    animation: fadeInUp 0.6s forwards;
+  }
+
+  .delay-1 { animation-delay: 0.2s; }
+  .delay-2 { animation-delay: 0.4s; }
+  .delay-3 { animation-delay: 0.6s; }
+  .delay-4 { animation-delay: 0.8s; }
+
+  /* Background decorations */
+  .bg-glow {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(100px);
+    pointer-events: none;
+    opacity: 0.15;
+  }
+
+  .glow-1 {
+    width: 400px; height: 400px;
+    background: var(--accent);
+    top: -100px; right: -100px;
+  }
+
+  .glow-2 {
+    width: 300px; height: 300px;
+    background: var(--accent2);
+    bottom: -50px; left: -50px;
+  }
+
+  /* Four layers */
+  .layer-list {
+    list-style: none;
+    max-width: 800px;
+    width: 100%;
+  }
+
+  .layer-list li {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 18px 24px;
+    margin-bottom: 12px;
+    background: var(--bg-card);
+    border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.06);
+    font-size: 1.15em;
+  }
+
+  .layer-num {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.9em;
+    flex-shrink: 0;
+  }
+
+  .layer-list li:nth-child(1) .layer-num { background: var(--gradient1); }
+  .layer-list li:nth-child(2) .layer-num { background: var(--gradient2); }
+  .layer-list li:nth-child(3) .layer-num { background: var(--gradient4); }
+  .layer-list li:nth-child(4) .layer-num { background: var(--gradient3); }
+
+  /* Budget table */
+  .budget-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    max-width: 900px;
+    width: 100%;
+  }
+
+  .budget-item {
+    background: var(--bg-card);
+    border-radius: 12px;
+    padding: 24px;
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .budget-item .b-label {
+    font-size: 0.85em;
+    color: var(--text-dim);
+    margin-bottom: 6px;
+  }
+
+  .budget-item .b-value {
+    font-size: 1.4em;
+    font-weight: 700;
+  }
+
+  .budget-item .b-desc {
+    font-size: 0.9em;
+    color: var(--text-dim);
+    margin-top: 6px;
+  }
+
+  /* Three quotes */
+  .three-quotes {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    max-width: 800px;
+    width: 100%;
+  }
+
+  .q-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 20px 24px;
+    background: var(--bg-card);
+    border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .q-num {
+    font-size: 1.6em;
+    font-weight: 900;
+    flex-shrink: 0;
+    line-height: 1;
+    padding-top: 4px;
+  }
+
+  .q-item:nth-child(1) .q-num { color: var(--accent); }
+  .q-item:nth-child(2) .q-num { color: var(--accent2); }
+  .q-item:nth-child(3) .q-num { color: var(--accent3); }
+
+  .q-text { font-size: 1.1em; line-height: 1.6; font-weight: 500; }
+</style>
+</head>
+<body>
+
+<div class="progress" id="progress"></div>
+
+<!-- Slide 0: Cover -->
+<div class="slide active" data-slide="0">
+  <div class="bg-glow glow-1"></div>
+  <div class="bg-glow glow-2"></div>
+  <div class="center">
+    <h1 class="animate-in" style="font-size:3.8em;">AI <span class="highlight2">脑炸</span></h1>
+    <h2 class="animate-in delay-1" style="font-weight:300; font-size:1.8em; color:var(--text-dim);">当 AI 跑得比大脑快</h2>
+    <p class="animate-in delay-2" style="margin-top:40px; color:var(--text-dim); font-size:1em;">一份关于"我们为什么越来越焦虑，以及该怎么办"的内部分享</p>
+    <p class="animate-in delay-3" style="color:rgba(255,255,255,0.25); font-size:0.85em; margin-top:16px;">2026.05 ｜ 内部分享</p>
+  </div>
+</div>
+
+<!-- Slide 1: Self-test -->
+<div class="slide" data-slide="1">
+  <div class="center" style="margin-bottom: 30px;">
+    <h2 class="animate-in">先做一个<span class="highlight2">自测</span></h2>
+    <p class="animate-in delay-1 subtitle">过去 3 个月，你命中了几条？</p>
+  </div>
+  <ul class="checklist">
+    <li><span class="check-icon"></span>刷到一个新 AI 工具，收藏了但再也没打开过</li>
+    <li><span class="check-icon"></span>每天都觉得自己落后了，但又说不清落后在哪</li>
+    <li><span class="check-icon"></span>用 AI 写了一段东西，发现比自己写得好，心情复杂</li>
+    <li><span class="check-icon"></span>想学 AI，打开教程，被信息量劝退，关掉</li>
+    <li><span class="check-icon"></span>跟同事聊到 AI 话题时，觉得所有人都比自己懂</li>
+    <li><span class="check-icon"></span>偶尔冒出一个念头："我这个岗位还能存在几年？"</li>
+    <li><span class="check-icon"></span>同时关注了 10+ 个 AI 公众号/博主，但越看越焦虑</li>
+    <li><span class="check-icon"></span>明知道应该学，但就是提不起劲——习得性无力感</li>
+  </ul>
+  <p class="animate-in delay-4" style="margin-top:24px; color:var(--text-dim); font-size:1.1em;">命中 3 条以上？你大概率<strong style="color:var(--accent2);">"脑炸"</strong>了</p>
+</div>
+
+<!-- Slide 2: Definition -->
+<div class="slide" data-slide="2">
+  <div class="center" style="margin-bottom: 36px;">
+    <h2>AI 脑炸到底是什么？</h2>
+    <p class="subtitle" style="max-width:600px; margin:10px auto 0;">不是一种病，而是一种复合体验</p>
+  </div>
+  <ul class="layer-list">
+    <li class="animate-in delay-1"><span class="layer-num">1</span><span><strong>信息洪水</strong> — 每天 4 个新模型发布，6700+ 工具，追不完</span></li>
+    <li class="animate-in delay-2"><span class="layer-num">2</span><span><strong>能力震撼</strong> — AI 10 秒写出你 2 小时的方案，你算什么？</span></li>
+    <li class="animate-in delay-3"><span class="layer-num">3</span><span><strong>身份迷雾</strong> — 如果 AI 能做我的事，"我"的价值是什么？</span></li>
+    <li class="animate-in delay-4"><span class="layer-num">4</span><span><strong>选择瘫痪</strong> — 什么都想学、什么都没学、什么都焦虑</span></li>
+  </ul>
+</div>
+
+<!-- Slide 3: Data shock -->
+<div class="slide" data-slide="3">
+  <h2 class="center animate-in" style="margin-bottom:36px;">感受一下这个<span class="highlight">速度</span></h2>
+  <div class="data-grid">
+    <div class="data-item animate-in delay-1">
+      <div class="big-number highlight">1,509</div>
+      <div class="label">2025 年中国大模型发布数</div>
+      <div class="note">占全球 40%，世界第一</div>
+    </div>
+    <div class="data-item animate-in delay-1">
+      <div class="big-number highlight2">6,700<span style="font-size:0.5em;">+</span></div>
+      <div class="label">全球 AI 工具数量</div>
+      <div class="note">仅主流平台追踪到的</div>
+    </div>
+    <div class="data-item animate-in delay-2">
+      <div class="big-number highlight3">5.15<span style="font-size:0.5em;">亿</span></div>
+      <div class="label">中国 AI 用户</div>
+      <div class="note">6 个月翻一番</div>
+    </div>
+    <div class="data-item animate-in delay-2">
+      <div class="big-number highlight4">5,810<span style="font-size:0.5em;">亿$</span></div>
+      <div class="label">2025 全球 AI 投资</div>
+      <div class="note">是 2024 年的 2.3 倍</div>
+    </div>
+    <div class="data-item animate-in delay-3">
+      <div class="big-number highlight">30<span style="font-size:0.5em;">倍</span></div>
+      <div class="label">AI 算力 5 年累计增长</div>
+      <div class="note">自 2022 年起每年 ×3</div>
+    </div>
+    <div class="data-item animate-in delay-3">
+      <div class="big-number highlight2">558<span style="font-size:0.5em;">万</span></div>
+      <div class="label">GitHub AI 项目数</div>
+      <div class="note">比 2020 年增长 5 倍</div>
+    </div>
+  </div>
+</div>
+
+<!-- Slide 4: Metaphor -->
+<div class="slide" data-slide="4">
+  <div class="bg-glow glow-1"></div>
+  <div class="center">
+    <h2 class="animate-in" style="font-size:2em; color:var(--text-dim); font-weight:300;">本质</h2>
+    <h1 class="animate-in delay-1" style="font-size:2.6em; max-width:800px;">你的大脑是一台 <span class="highlight3">4G 路由器</span><br>AI 时代的信息流量是 <span class="highlight2">5G 级别的</span></h1>
+    <p class="animate-in delay-2" style="margin-top:24px; color:var(--text-dim); font-size:1.15em;">不是路由器不好，是带宽被挤爆了</p>
+  </div>
+</div>
+
+<!-- Slide 5: Three reactions -->
+<div class="slide" data-slide="5">
+  <h2 class="center animate-in" style="margin-bottom:36px;">三种应激反应</h2>
+  <div class="reaction-grid">
+    <div class="reaction animate-in delay-1">
+      <div class="emoji">🧊</div>
+      <div class="rname">冻结</div>
+      <div class="rdesc">什么都不做<br>假装 AI 不存在</div>
+      <p style="font-size:0.85em; color:var(--accent2); margin-top:12px;">"等等再说吧，现在还早"</p>
+    </div>
+    <div class="reaction animate-in delay-2">
+      <div class="emoji">🏃</div>
+      <div class="rname">狂奔</div>
+      <div class="rdesc">疯狂囤工具<br>追热点、报课程</div>
+      <p style="font-size:0.85em; color:var(--accent2); margin-top:12px;">"收藏夹 200 个链接，用了 3 个"</p>
+    </div>
+    <div class="reaction animate-in delay-3">
+      <div class="emoji">🛋️</div>
+      <div class="rname">躺平</div>
+      <div class="rdesc">认为自己跟不上<br>直接放弃</div>
+      <p style="font-size:0.85em; color:var(--accent2); margin-top:12px;">"大不了被淘汰"</p>
+    </div>
+  </div>
+  <p class="animate-in delay-4" style="margin-top:30px; color:var(--text-dim); font-size:1.1em;">都是正常反应，但<strong style="color:var(--accent);">都不是有效策略</strong></p>
+</div>
+
+<!-- Slide 6: Research -->
+<div class="slide" data-slide="6">
+  <div class="center" style="max-width:800px;">
+    <h2 class="animate-in" style="margin-bottom:24px;">"脑炸"有<span class="highlight3">论文背书</span></h2>
+    <div class="card animate-in delay-1" style="margin-bottom:20px; text-align:left;">
+      <p style="font-size:0.9em; color:var(--accent3); margin-bottom:8px;">Frontiers in Psychology · 2025-2026</p>
+      <p style="font-size:1.15em; line-height:1.7;">长期使用 AI 与<strong>信息过载高度相关</strong>（r = 0.905）<br>同时<strong>显著降低决策自信</strong>（r = -0.360）</p>
+    </div>
+    <div class="card animate-in delay-2" style="text-align:left;">
+      <p style="font-size:0.9em; color:var(--accent2); margin-bottom:12px;">AI 时代"数字倦怠"六维度</p>
+      <div class="three-col" style="gap:12px;">
+        <span class="card" style="padding:12px; text-align:center; font-size:0.9em;">认知过载</span>
+        <span class="card" style="padding:12px; text-align:center; font-size:0.9em;">情绪耗竭</span>
+        <span class="card" style="padding:12px; text-align:center; font-size:0.9em;">认知失调</span>
+        <span class="card" style="padding:12px; text-align:center; font-size:0.9em;">数字衰老感</span>
+        <span class="card" style="padding:12px; text-align:center; font-size:0.9em;">数字剥夺感</span>
+        <span class="card" style="padding:12px; text-align:center; font-size:0.9em;">行为成瘾</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Slide 7: Solutions intro -->
+<div class="slide" data-slide="7">
+  <div class="bg-glow glow-2"></div>
+  <div class="center">
+    <p class="animate-in" style="font-size:1.2em; color:var(--text-dim);">Part 2</p>
+    <h1 class="animate-in delay-1" style="font-size:3.2em;">怎么<span class="highlight">解</span>？</h1>
+    <p class="animate-in delay-2 subtitle">五个可操作的认知重建策略</p>
+  </div>
+</div>
+
+<!-- Slide 8: Principle 0 -->
+<div class="slide" data-slide="8">
+  <div class="strat-num">0</div>
+  <div class="left">
+    <h3 class="animate-in" style="color:var(--text-dim);">原则 0</h3>
+    <h2 class="animate-in delay-1" style="font-size:2.2em;">承认脑炸是<span class="highlight2">正常的</span></h2>
+    <p class="animate-in delay-2" style="margin-top:20px; max-width:700px; color:var(--text-dim); line-height:1.8;">你焦虑不是因为你不够好，而是你处在人类历史上信息增速最快的窗口期。</p>
+    <div class="quote animate-in delay-3">
+      你是"AI 移民"，不是"AI 原住民"。<br>移民适应新环境需要时间，这不丢人。
+    </div>
+  </div>
+</div>
+
+<!-- Slide 9: Strategy 1 -->
+<div class="slide" data-slide="9">
+  <div class="strat-num" style="color: var(--accent);">1</div>
+  <div class="left">
+    <h3 class="animate-in" style="color:var(--accent);">策略 1</h3>
+    <h2 class="animate-in delay-1">减法思维：不追热点，<span class="highlight">只追场景</span></h2>
+    <div class="vs-container animate-in delay-2" style="margin-top:30px;">
+      <div class="vs-box bad">
+        <div class="vs-label" style="color:var(--accent2);">❌ 错误问法</div>
+        <div class="vs-text">"最近出了什么新 AI 工具？"</div>
+        <div class="vs-result">→ 追不完的，别追</div>
+      </div>
+      <div class="vs-box good">
+        <div class="vs-label" style="color:var(--accent3);">✅ 正确问法</div>
+        <div class="vs-text">"我工作中最痛的 3 件事是什么？<br>有没有 AI 能帮我？"</div>
+        <div class="vs-result">→ 以终为始</div>
+      </div>
+    </div>
+    <p class="animate-in delay-3" style="margin-top:28px; font-size:1.2em; font-weight:500;">你不需要 100 个工具，只需要 <span class="highlight3">2-3 个真正省你 2 小时/天的</span></p>
+  </div>
+</div>
+
+<!-- Slide 10: Strategy 2 -->
+<div class="slide" data-slide="10">
+  <div class="strat-num" style="color: var(--accent2);">2</div>
+  <div class="left">
+    <h3 class="animate-in" style="color:var(--accent2);">策略 2</h3>
+    <h2 class="animate-in delay-1">T 型学习：<span class="highlight2">一横一纵</span></h2>
+    <div class="two-col animate-in delay-2" style="margin-top:24px;">
+      <div class="card card-accent">
+        <h3 style="color:var(--accent);">20% 精力 → 广度</h3>
+        <p>了解 AI 大趋势和主要品类</p>
+        <p style="margin-top:8px;">目标：能听懂、能聊、不被骗</p>
+      </div>
+      <div class="card card-pink">
+        <h3 style="color:var(--accent2);">80% 精力 → 深度</h3>
+        <p>在一个场景/工具上深扎</p>
+        <p style="margin-top:8px;">目标：用出体感、能教别人</p>
+      </div>
+    </div>
+    <div class="card animate-in delay-3" style="margin-top:20px; border-left:3px solid var(--accent3);">
+      <p style="font-size:0.95em;"><strong style="color:var(--accent3);">案例：</strong>一个运营同学只深度学了 Kimi 的长文档分析，三个月后竞品报告从 <strong>2 天 → 3 小时</strong>，获得晋升提名</p>
+    </div>
+  </div>
+</div>
+
+<!-- Slide 11: Strategy 3 -->
+<div class="slide" data-slide="11">
+  <div class="strat-num" style="color: var(--accent3);">3</div>
+  <div class="left">
+    <h3 class="animate-in" style="color:var(--accent3);">策略 3</h3>
+    <h2 class="animate-in delay-1">把 AI 当<span class="highlight3">"实习生"</span>而不是"终结者"</h2>
+    <div class="vs-container animate-in delay-2" style="margin-top:24px;">
+      <div class="vs-box bad">
+        <div class="vs-label" style="color:var(--accent2);">框架 A</div>
+        <div class="vs-text">"AI 是来取代我的"</div>
+        <div class="vs-result">→ 恐惧、抗拒、无力</div>
+      </div>
+      <div class="vs-box good">
+        <div class="vs-label" style="color:var(--accent3);">框架 B</div>
+        <div class="vs-text">"AI 是一个能力强<br>但没经验的实习生"</div>
+        <div class="vs-result">→ 好奇、掌控、合作</div>
+      </div>
+    </div>
+    <p class="animate-in delay-3" style="margin-top:24px; font-size:1.15em;">你是<span class="highlight3">管理者</span>，AI 是<span class="highlight">执行者</span>。你的价值在于知道该执行什么。</p>
+  </div>
+</div>
+
+<!-- Slide 12: Andrew Ng quote -->
+<div class="slide" data-slide="12">
+  <div class="bg-glow glow-1"></div>
+  <div class="center" style="max-width:800px;">
+    <p class="animate-in" style="font-size:0.95em; color:var(--text-dim);">吴恩达 · 2026 达沃斯论坛</p>
+    <div class="quote animate-in delay-1" style="border-left-color:var(--accent3);">
+      AI 正在切断年轻人的"认知反馈回路"——大模型几秒生成高质量初稿，导致新人失去了实践学习的机会。
+      <span class="quote-author">—— Andrew Ng</span>
+    </div>
+    <div class="card animate-in delay-2" style="margin-top:20px; text-align:left;">
+      <h3 style="color:var(--accent3);">他的建议</h3>
+      <p>把 AI 当作<strong>"职业教练"</strong>和<strong>"能力加速器"</strong>——用它模拟训练，在 <strong>6 个月</strong>内压缩过去需要 <strong>5 年</strong>才能获得的经验。</p>
+      <p style="margin-top:12px; color:var(--accent3);">关键：不是让 AI 替你干活，而是让 AI 帮你"加速练级"</p>
+    </div>
+  </div>
+</div>
+
+<!-- Slide 13: Strategy 4 -->
+<div class="slide" data-slide="13">
+  <div class="strat-num" style="color: var(--accent4);">4</div>
+  <div class="left">
+    <h3 class="animate-in" style="color:var(--accent4);">策略 4</h3>
+    <h2 class="animate-in delay-1">设定 AI 学习<span class="highlight4">"预算"</span></h2>
+    <div class="budget-grid animate-in delay-2">
+      <div class="budget-item">
+        <div class="b-label">每日 AI 信息</div>
+        <div class="b-value" style="color:var(--accent3);">≤ 15 分钟</div>
+        <div class="b-desc">只看 1 个信息源，刷完关掉</div>
+      </div>
+      <div class="budget-item">
+        <div class="b-label">每周 AI 实操</div>
+        <div class="b-value" style="color:var(--accent);">2-3 小时</div>
+        <div class="b-desc">固定时间段，完成一个实际任务</div>
+      </div>
+      <div class="budget-item">
+        <div class="b-label">每月 AI 复盘</div>
+        <div class="b-value" style="color:var(--accent2);">1 小时</div>
+        <div class="b-desc">AI 帮我省了多少时间？哪些该砍？</div>
+      </div>
+      <div class="budget-item">
+        <div class="b-label">AI 课程/社群</div>
+        <div class="b-value" style="color:var(--accent4);">≤ 2 个</div>
+        <div class="b-desc">超过 2 个 = 制造焦虑</div>
+      </div>
+    </div>
+    <p class="animate-in delay-3" style="margin-top:24px; font-size:1.15em;">核心：不是<span style="color:var(--text-dim);">"抽空学 AI"</span>，而是<span class="highlight4">"用 AI 做正在做的事"</span></p>
+  </div>
+</div>
+
+<!-- Slide 14: Strategy 5 -->
+<div class="slide" data-slide="14">
+  <div class="strat-num" style="color: var(--accent);">5</div>
+  <div class="left">
+    <h3 class="animate-in" style="color:var(--accent);">策略 5</h3>
+    <h2 class="animate-in delay-1">重建<span class="highlight">"不可替代性"</span>坐标系</h2>
+    <table class="value-table animate-in delay-2">
+      <tr><td>定义问题</td><td class="arrow">→</td><td>你决定<strong>"做什么"</strong></td></tr>
+      <tr><td>理解复杂上下文</td><td class="arrow">→</td><td>你判断<strong>"适不适合"</strong></td></tr>
+      <tr><td>跨部门沟通协调</td><td class="arrow">→</td><td>你搞定<strong>"人的问题"</strong></td></tr>
+      <tr><td>承担结果和责任</td><td class="arrow">→</td><td>你兜底<strong>"出了事谁负责"</strong></td></tr>
+      <tr><td>感知用户情绪</td><td class="arrow">→</td><td>你洞察<strong>"没说出口的话"</strong></td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- Slide 15: Key insight -->
+<div class="slide" data-slide="15">
+  <div class="bg-glow glow-1"></div>
+  <div class="bg-glow glow-2"></div>
+  <div class="center">
+    <h1 class="animate-in" style="font-size:2.6em; max-width:900px; line-height:1.5;">
+      AI 是最强的 <span class="highlight3">"How"</span><br>
+      你是不可替代的 <span class="highlight">"What"</span> 和 <span class="highlight2">"Why"</span>
+    </h1>
+    <div class="quote animate-in delay-2" style="margin-top:36px; border-left-color:var(--accent3);">
+      人性共情、伦理判断、道德选择，将成为人类的终极护城河。<br>未来的领导者将是"人机协同系统的架构师"。
+      <span class="quote-author">—— 吴恩达 · 2026 达沃斯</span>
+    </div>
+  </div>
+</div>
+
+<!-- Slide 16: Three sentences -->
+<div class="slide" data-slide="16">
+  <div class="center" style="margin-bottom:30px;">
+    <h2 class="animate-in">写给此刻脑炸的你</h2>
+    <p class="animate-in delay-1 subtitle">三句话，存在备忘录里</p>
+  </div>
+  <div class="three-quotes">
+    <div class="q-item animate-in delay-1">
+      <span class="q-num">1</span>
+      <span class="q-text">你不需要追上 AI 的速度，你只需要比昨天的自己多用一点 AI。</span>
+    </div>
+    <div class="q-item animate-in delay-2">
+      <span class="q-num">2</span>
+      <span class="q-text">焦虑的对立面不是"学完所有 AI"，而是"用 AI 搞定了一件实事"。</span>
+    </div>
+    <div class="q-item animate-in delay-3">
+      <span class="q-num">3</span>
+      <span class="q-text">AI 时代最值钱的能力不是"会用工具"，而是"知道什么问题值得解决"。</span>
+    </div>
+  </div>
+</div>
+
+<!-- Slide 17: Action -->
+<div class="slide" data-slide="17">
+  <h2 class="center animate-in" style="margin-bottom:36px;">最小行动包</h2>
+  <div class="action-timeline">
+    <div class="action-card animate-in delay-1">
+      <div class="time-label">今天就能做</div>
+      <p>打开你最常用的 AI 工具，把明天<strong>最烦的一件事</strong>扔给它试试</p>
+    </div>
+    <div class="action-card animate-in delay-2">
+      <div class="time-label">这周可以做</div>
+      <p>找一个工作中的<strong>重复性任务</strong>，用 AI 跑一遍完整流程</p>
+    </div>
+    <div class="action-card animate-in delay-3">
+      <div class="time-label">这个月争取</div>
+      <p>在团队内做一次<strong>"我用 AI 搞定了 XX"</strong>的小分享</p>
+    </div>
+  </div>
+</div>
+
+<!-- Slide 18: Final -->
+<div class="slide" data-slide="18">
+  <div class="bg-glow glow-1"></div>
+  <div class="bg-glow glow-2"></div>
+  <div class="center">
+    <p class="animate-in" style="font-size:1.3em; color:var(--text-dim); margin-bottom:20px;">最后一句</p>
+    <div class="final-text animate-in delay-1">
+      脑炸不可怕<br>
+      可怕的是脑炸之后<br>
+      <span style="color:var(--text-dim);">什么都不做，或者什么都想做</span>
+    </div>
+    <h1 class="animate-in delay-2" style="margin-top:40px; font-size:2.8em;">
+      <span class="highlight3">选一件事</span>，用 AI 做完它
+    </h1>
+    <p class="animate-in delay-3" style="margin-top:12px; color:var(--text-dim);">这就是你的第一步。</p>
+    <p class="animate-in delay-4" style="margin-top:60px; color:rgba(255,255,255,0.2); font-size:0.9em;">谢谢</p>
+  </div>
+</div>
+
+<!-- Navigation dots -->
+<div class="nav" id="nav"></div>
+<div class="page-num" id="pageNum"></div>
+<div class="hint">← → 或点击翻页</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const nav = document.getElementById('nav');
+  const pageNum = document.getElementById('pageNum');
+  const progress = document.getElementById('progress');
+  let current = 0;
+  const total = slides.length;
+
+  for (let i = 0; i < total; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'nav-dot' + (i === 0 ? ' active' : '');
+    dot.onclick = () => goTo(i);
+    nav.appendChild(dot);
+  }
+
+  function goTo(n) {
+    if (n < 0 || n >= total || n === current) return;
+    slides[current].classList.remove('active');
+    slides[current].classList.add(n > current ? 'prev' : '');
+    setTimeout(() => slides[current === 0 ? 0 : current].classList.remove('prev'), 600);
+
+    const old = current;
+    current = n;
+    slides[current].classList.remove('prev');
+    slides[current].classList.add('active');
+
+    document.querySelectorAll('.nav-dot').forEach((d, i) => {
+      d.classList.toggle('active', i === current);
+    });
+
+    pageNum.textContent = (current + 1) + ' / ' + total;
+    progress.style.width = ((current + 1) / total * 100) + '%';
+
+    // Reset animations
+    slides[current].querySelectorAll('.animate-in, .checklist li').forEach(el => {
+      el.style.animation = 'none';
+      el.offsetHeight;
+      el.style.animation = '';
+    });
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      goTo(current + 1);
+    }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      goTo(current - 1);
+    }
+  });
+
+  // Touch support
+  let touchStartX = 0;
+  document.addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; });
+  document.addEventListener('touchend', e => {
+    const diff = touchStartX - e.changedTouches[0].clientX;
+    if (Math.abs(diff) > 50) {
+      diff > 0 ? goTo(current + 1) : goTo(current - 1);
+    }
+  });
+
+  // Click to advance (right half) or go back (left half)
+  document.addEventListener('click', e => {
+    if (e.target.closest('.nav') || e.target.closest('.checklist')) return;
+    const x = e.clientX / window.innerWidth;
+    x > 0.5 ? goTo(current + 1) : goTo(current - 1);
+  });
+
+  // Init
+  pageNum.textContent = '1 / ' + total;
+  progress.style.width = (1 / total * 100) + '%';
+</script>
+</body>
+</html>
