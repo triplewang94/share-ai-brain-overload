@@ -3,605 +3,294 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AI 脑炸：当 AI 跑得比大脑快</title>
+<title>AI 脑炸 × Skill Graph — 完整演示</title>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap');
 
   :root {
-    --bg-dark: #0a0a1a;
-    --bg-card: #12122a;
-    --accent: #6c5ce7;
-    --accent2: #fd79a8;
-    --accent3: #00cec9;
-    --accent4: #fdcb6e;
+    --c-purple: #6c5ce7;
+    --c-pink: #fd79a8;
+    --c-teal: #00cec9;
+    --c-blue: #0984e3;
+    --c-yellow: #fdcb6e;
+    --c-orange: #e17055;
+    --c-lavender: #a29bfe;
+    --c-magenta: #e84393;
+    --c-green: #00b894;
     --text: #e8e8f0;
     --text-dim: #8888aa;
+  }
+
+  /* ── Section-scoped palettes ── */
+  .slide[data-section="brain"] {
+    --bg-dark: #0a0a1a; --bg-card: #12122a;
+    --accent: var(--c-purple); --accent2: var(--c-pink); --accent3: var(--c-teal); --accent4: var(--c-yellow);
     --gradient1: linear-gradient(135deg, #6c5ce7, #a29bfe);
     --gradient2: linear-gradient(135deg, #fd79a8, #e84393);
     --gradient3: linear-gradient(135deg, #00cec9, #0984e3);
     --gradient4: linear-gradient(135deg, #fdcb6e, #e17055);
+    --text-dim: #8888aa;
+  }
+  .slide[data-section="bridge"] {
+    --bg-dark: #080e1e; --bg-card: #101828;
+    --accent: var(--c-pink); --accent2: var(--c-teal); --accent3: var(--c-purple); --accent4: var(--c-yellow);
+    --gradient1: linear-gradient(135deg, #fd79a8, #6c5ce7);
+    --gradient2: linear-gradient(135deg, #00cec9, #0984e3);
+    --gradient3: linear-gradient(135deg, #6c5ce7, #a29bfe);
+    --gradient4: linear-gradient(135deg, #fdcb6e, #e17055);
+    --text-dim: #8899aa;
+  }
+  .slide[data-section="sg"] {
+    --bg-dark: #060d1a; --bg-card: #0d1a2d;
+    --accent: var(--c-teal); --accent2: var(--c-blue); --accent3: var(--c-purple); --accent4: var(--c-yellow);
+    --gradient1: linear-gradient(135deg, #00cec9, #0984e3);
+    --gradient2: linear-gradient(135deg, #0984e3, #6c5ce7);
+    --gradient3: linear-gradient(135deg, #6c5ce7, #a29bfe);
+    --gradient4: linear-gradient(135deg, #fdcb6e, #e17055);
+    --gradient5: linear-gradient(135deg, #00cec9, #00b894);
+    --text-dim: #7a99b5;
   }
 
   * { margin: 0; padding: 0; box-sizing: border-box; }
 
   body {
     font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
-    background: var(--bg-dark);
+    background: #0a0a1a;
     color: var(--text);
     overflow: hidden;
     height: 100vh;
     width: 100vw;
   }
 
+  /* ── Slide base ── */
   .slide {
-    position: absolute;
-    top: 0; left: 0;
-    width: 100vw;
-    height: 100vh;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
+    position: absolute; top: 0; left: 0;
+    width: 100vw; height: 100vh;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
     padding: 60px 80px;
-    opacity: 0;
-    transform: translateX(60px);
+    opacity: 0; transform: translateX(60px);
     transition: all 0.6s cubic-bezier(0.22, 1, 0.36, 1);
     pointer-events: none;
+    background: var(--bg-dark);
   }
+  .slide.active { opacity: 1; transform: translateX(0); pointer-events: all; }
+  .slide.prev { opacity: 0; transform: translateX(-60px); }
 
-  .slide.active {
-    opacity: 1;
-    transform: translateX(0);
-    pointer-events: all;
-  }
+  /* ── Navigation ── */
+  .nav { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; z-index: 100; flex-wrap: wrap; max-width: 90vw; justify-content: center; }
+  .nav-dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,0.15); cursor: pointer; transition: all 0.3s; }
+  .nav-dot.active { width: 24px; border-radius: 4px; box-shadow: 0 0 10px currentColor; }
+  .nav-dot.sec-brain.active { background: var(--c-purple); color: var(--c-purple); }
+  .nav-dot.sec-bridge.active { background: var(--c-pink); color: var(--c-pink); }
+  .nav-dot.sec-sg.active { background: var(--c-teal); color: var(--c-teal); }
 
-  .slide.prev {
-    opacity: 0;
-    transform: translateX(-60px);
-  }
+  .page-num { position: fixed; bottom: 30px; right: 40px; font-size: 14px; color: #8888aa; z-index: 100; }
+  .hint { position: fixed; bottom: 30px; left: 40px; font-size: 12px; color: #8888aa; z-index: 100; opacity: 0.5; }
+  .progress { position: fixed; top: 0; left: 0; height: 3px; z-index: 200; transition: width 0.4s ease; }
+  .section-tag { position: fixed; top: 12px; right: 40px; font-size: 12px; padding: 4px 14px; border-radius: 20px; z-index: 200; font-weight: 500; }
+  .section-tag.sec-brain { background: rgba(108,92,231,0.2); color: var(--c-purple); }
+  .section-tag.sec-bridge { background: rgba(253,121,168,0.2); color: var(--c-pink); }
+  .section-tag.sec-sg { background: rgba(0,206,201,0.2); color: var(--c-teal); }
 
-  /* Navigation */
-  .nav {
-    position: fixed;
-    bottom: 30px;
-    left: 50%;
-    transform: translateX(-50%);
-    display: flex;
-    gap: 8px;
-    z-index: 100;
-  }
+  /* ── Typography ── */
+  h1 { font-size: 3.2em; font-weight: 900; line-height: 1.2; margin-bottom: 20px; }
+  h2 { font-size: 2.4em; font-weight: 700; line-height: 1.3; margin-bottom: 16px; }
+  h3 { font-size: 1.6em; font-weight: 500; margin-bottom: 12px; }
+  p, li { font-size: 1.2em; line-height: 1.8; color: var(--text); }
+  .subtitle { font-size: 1.4em; color: var(--text-dim); font-weight: 300; margin-top: 10px; }
 
-  .nav-dot {
-    width: 10px; height: 10px;
-    border-radius: 50%;
-    background: rgba(255,255,255,0.15);
-    cursor: pointer;
-    transition: all 0.3s;
-  }
+  /* Brain highlights */
+  .highlight  { background: var(--gradient1); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .highlight2 { background: var(--gradient2); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .highlight3 { background: var(--gradient3); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .highlight4 { background: var(--gradient4); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  /* SG highlights */
+  .hl1 { background: var(--gradient1); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .hl2 { background: var(--gradient2); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .hl3 { background: var(--gradient3); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .hl4 { background: var(--gradient4); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
 
-  .nav-dot.active {
-    background: var(--accent);
-    box-shadow: 0 0 12px var(--accent);
-    width: 30px;
-    border-radius: 5px;
-  }
-
-  .page-num {
-    position: fixed;
-    bottom: 30px;
-    right: 40px;
-    font-size: 14px;
-    color: var(--text-dim);
-    z-index: 100;
-  }
-
-  .hint {
-    position: fixed;
-    bottom: 30px;
-    left: 40px;
-    font-size: 12px;
-    color: var(--text-dim);
-    z-index: 100;
-    opacity: 0.5;
-  }
-
-  /* Typography */
-  h1 {
-    font-size: 3.2em;
-    font-weight: 900;
-    line-height: 1.2;
-    margin-bottom: 20px;
-  }
-
-  h2 {
-    font-size: 2.4em;
-    font-weight: 700;
-    line-height: 1.3;
-    margin-bottom: 16px;
-  }
-
-  h3 {
-    font-size: 1.6em;
-    font-weight: 500;
-    margin-bottom: 12px;
-  }
-
-  p, li {
-    font-size: 1.2em;
-    line-height: 1.8;
-    color: var(--text);
-  }
-
-  .subtitle {
-    font-size: 1.4em;
-    color: var(--text-dim);
-    font-weight: 300;
-    margin-top: 10px;
-  }
-
-  .highlight {
-    background: var(--gradient1);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-  }
-
-  .highlight2 {
-    background: var(--gradient2);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-  }
-
-  .highlight3 {
-    background: var(--gradient3);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-  }
-
-  .highlight4 {
-    background: var(--gradient4);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-  }
-
-  .big-number {
-    font-size: 4em;
-    font-weight: 900;
-    line-height: 1;
-  }
+  .big-number { font-size: 4em; font-weight: 900; line-height: 1; }
 
   .quote {
-    font-size: 1.5em;
-    font-style: italic;
+    font-size: 16px; font-style: italic;
     border-left: 4px solid var(--accent);
-    padding: 20px 30px;
-    background: rgba(108, 92, 231, 0.08);
-    border-radius: 0 12px 12px 0;
-    margin: 20px 0;
-    max-width: 800px;
+    padding: 20px 30px; background: rgba(108,92,231,0.06);
+    border-radius: 0 12px 12px 0; margin: 20px 0; max-width: 800px;
   }
+  .quote-author { font-size: 0.9em; color: var(--text-dim); font-style: normal; margin-top: 10px; display: block; }
 
-  .quote-author {
-    font-size: 0.9em;
-    color: var(--text-dim);
-    font-style: normal;
-    margin-top: 10px;
-    display: block;
-  }
-
-  /* Layout helpers */
+  /* ── Layout ── */
   .center { text-align: center; }
   .left { text-align: left; width: 100%; max-width: 1000px; }
   .wide { max-width: 1100px; width: 100%; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; width: 100%; max-width: 1100px; }
+  .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 24px; width: 100%; max-width: 1100px; }
+  .four-col { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 20px; width: 100%; max-width: 1100px; }
 
-  .two-col {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 40px;
-    width: 100%;
-    max-width: 1100px;
-  }
-
-  .three-col {
-    display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
-    gap: 24px;
-    width: 100%;
-    max-width: 1100px;
-  }
-
-  .card {
-    background: var(--bg-card);
-    border-radius: 16px;
-    padding: 32px;
-    border: 1px solid rgba(255,255,255,0.06);
-    transition: transform 0.3s, box-shadow 0.3s;
-  }
-
-  .card:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 12px 40px rgba(0,0,0,0.3);
-  }
-
+  .card { background: var(--bg-card); border-radius: 16px; padding: 32px; border: 1px solid rgba(255,255,255,0.06); transition: transform 0.3s, box-shadow 0.3s; }
+  .card:hover { transform: translateY(-4px); box-shadow: 0 12px 40px rgba(0,0,0,0.3); }
   .card h3 { font-size: 1.3em; margin-bottom: 12px; }
   .card p { font-size: 1em; color: var(--text-dim); line-height: 1.6; }
-
   .card-accent { border-top: 3px solid var(--accent); }
-  .card-pink { border-top: 3px solid var(--accent2); }
-  .card-teal { border-top: 3px solid var(--accent3); }
-  .card-yellow { border-top: 3px solid var(--accent4); }
+  .card-pink { border-top: 3px solid var(--c-pink); }
+  .card-teal { border-top: 3px solid var(--c-teal); }
+  .card-yellow { border-top: 3px solid var(--c-yellow); }
+  .card-blue { border-top: 3px solid var(--c-blue); }
+  .card-purple { border-top: 3px solid var(--c-purple); }
 
-  /* Checklist */
-  .checklist {
-    list-style: none;
-    max-width: 700px;
-    text-align: left;
-  }
+  /* ── Brain-specific ── */
+  .checklist { list-style: none; max-width: 700px; text-align: left; }
+  .checklist li { padding: 10px 0; font-size: 1.15em; display: flex; align-items: flex-start; gap: 12px; opacity: 0; animation: fadeInUp 0.4s forwards; }
+  .checklist li:nth-child(1) { animation-delay: 0.1s; } .checklist li:nth-child(2) { animation-delay: 0.2s; }
+  .checklist li:nth-child(3) { animation-delay: 0.3s; } .checklist li:nth-child(4) { animation-delay: 0.4s; }
+  .checklist li:nth-child(5) { animation-delay: 0.5s; } .checklist li:nth-child(6) { animation-delay: 0.6s; }
+  .checklist li:nth-child(7) { animation-delay: 0.7s; } .checklist li:nth-child(8) { animation-delay: 0.8s; }
+  .check-icon { width: 22px; height: 22px; border: 2px solid var(--c-pink); border-radius: 4px; flex-shrink: 0; margin-top: 4px; }
 
-  .checklist li {
-    padding: 10px 0;
-    font-size: 1.15em;
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
-    opacity: 0;
-    animation: fadeInUp 0.4s forwards;
-  }
-
-  .checklist li:nth-child(1) { animation-delay: 0.1s; }
-  .checklist li:nth-child(2) { animation-delay: 0.2s; }
-  .checklist li:nth-child(3) { animation-delay: 0.3s; }
-  .checklist li:nth-child(4) { animation-delay: 0.4s; }
-  .checklist li:nth-child(5) { animation-delay: 0.5s; }
-  .checklist li:nth-child(6) { animation-delay: 0.6s; }
-  .checklist li:nth-child(7) { animation-delay: 0.7s; }
-  .checklist li:nth-child(8) { animation-delay: 0.8s; }
-
-  .check-icon {
-    width: 22px; height: 22px;
-    border: 2px solid var(--accent2);
-    border-radius: 4px;
-    flex-shrink: 0;
-    margin-top: 4px;
-  }
-
-  /* Data grid */
-  .data-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
-    gap: 20px;
-    width: 100%;
-    max-width: 1100px;
-  }
-
-  .data-item {
-    background: var(--bg-card);
-    border-radius: 16px;
-    padding: 28px;
-    text-align: center;
-    border: 1px solid rgba(255,255,255,0.06);
-  }
-
+  .data-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; width: 100%; max-width: 1100px; }
+  .data-item { background: var(--bg-card); border-radius: 16px; padding: 28px; text-align: center; border: 1px solid rgba(255,255,255,0.06); }
   .data-item .big-number { font-size: 2.8em; margin-bottom: 8px; }
   .data-item .label { font-size: 0.85em; color: var(--text-dim); }
   .data-item .note { font-size: 0.75em; color: rgba(255,255,255,0.3); margin-top: 6px; }
 
-  /* Stress reactions */
-  .reaction-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
-    gap: 24px;
-    max-width: 1000px;
-    width: 100%;
-  }
-
-  .reaction {
-    text-align: center;
-    padding: 30px 20px;
-    background: var(--bg-card);
-    border-radius: 16px;
-    border: 1px solid rgba(255,255,255,0.06);
-  }
-
+  .reaction-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 24px; max-width: 1000px; width: 100%; }
+  .reaction { text-align: center; padding: 30px 20px; background: var(--bg-card); border-radius: 16px; border: 1px solid rgba(255,255,255,0.06); }
   .reaction .emoji { font-size: 3em; margin-bottom: 12px; }
   .reaction .rname { font-size: 1.3em; font-weight: 700; margin-bottom: 8px; }
   .reaction .rdesc { font-size: 0.95em; color: var(--text-dim); }
 
-  /* Strategy number */
-  .strat-num {
-    font-size: 6em;
-    font-weight: 900;
-    opacity: 0.08;
-    position: absolute;
-    top: 40px;
-    right: 60px;
-    line-height: 1;
-  }
+  .strat-num { font-size: 6em; font-weight: 900; opacity: 0.08; position: absolute; top: 40px; right: 60px; line-height: 1; }
 
-  /* Progress bar */
-  .progress {
-    position: fixed;
-    top: 0;
-    left: 0;
-    height: 3px;
-    background: var(--gradient1);
-    z-index: 200;
-    transition: width 0.4s ease;
-  }
+  .value-table { width: 100%; max-width: 900px; border-collapse: separate; border-spacing: 0 8px; }
+  .value-table tr { background: var(--bg-card); }
+  .value-table td { padding: 16px 24px; font-size: 1.05em; }
+  .value-table td:first-child { border-radius: 10px 0 0 10px; color: var(--text-dim); width: 30%; font-weight: 500; }
+  .value-table td:last-child { border-radius: 0 10px 10px 0; font-weight: 500; }
+  .value-table .arrow { color: var(--c-teal); padding: 0 8px; font-size: 1.2em; }
 
-  /* Value table */
-  .value-table {
-    width: 100%;
-    max-width: 900px;
-    border-collapse: separate;
-    border-spacing: 0 8px;
-  }
+  .action-timeline { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 24px; max-width: 1000px; width: 100%; }
+  .action-card { background: var(--bg-card); border-radius: 16px; padding: 28px; border: 1px solid rgba(255,255,255,0.06); position: relative; overflow: hidden; }
+  .action-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px; }
 
-  .value-table tr {
-    background: var(--bg-card);
-  }
+  .final-text { font-size: 2.2em; font-weight: 700; line-height: 1.6; max-width: 800px; text-align: center; }
 
-  .value-table td {
-    padding: 16px 24px;
-    font-size: 1.1em;
-  }
-
-  .value-table td:first-child {
-    border-radius: 10px 0 0 10px;
-    color: var(--text-dim);
-    width: 40%;
-  }
-
-  .value-table td:last-child {
-    border-radius: 0 10px 10px 0;
-    font-weight: 500;
-  }
-
-  .value-table .arrow {
-    color: var(--accent3);
-    padding: 0 8px;
-    font-size: 1.2em;
-  }
-
-  /* Action cards */
-  .action-timeline {
-    display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
-    gap: 24px;
-    max-width: 1000px;
-    width: 100%;
-  }
-
-  .action-card {
-    background: var(--bg-card);
-    border-radius: 16px;
-    padding: 28px;
-    border: 1px solid rgba(255,255,255,0.06);
-    position: relative;
-    overflow: hidden;
-  }
-
-  .action-card::before {
-    content: '';
-    position: absolute;
-    top: 0; left: 0; right: 0;
-    height: 4px;
-  }
-
-  .action-card:nth-child(1)::before { background: var(--gradient3); }
-  .action-card:nth-child(2)::before { background: var(--gradient1); }
-  .action-card:nth-child(3)::before { background: var(--gradient2); }
-
-  .action-card .time-label {
-    font-size: 0.85em;
-    color: var(--accent3);
-    font-weight: 500;
-    margin-bottom: 12px;
-    text-transform: uppercase;
-  }
-
-  .action-card:nth-child(2) .time-label { color: var(--accent); }
-  .action-card:nth-child(3) .time-label { color: var(--accent2); }
-
-  .action-card p { font-size: 1.05em; line-height: 1.7; }
-
-  /* Final slide */
-  .final-text {
-    font-size: 2.2em;
-    font-weight: 700;
-    line-height: 1.6;
-    max-width: 800px;
-    text-align: center;
-  }
-
-  /* Comparison */
-  .vs-container {
-    display: flex;
-    align-items: center;
-    gap: 30px;
-    max-width: 900px;
-  }
-
-  .vs-box {
-    flex: 1;
-    padding: 30px;
-    border-radius: 16px;
-    background: var(--bg-card);
-    border: 1px solid rgba(255,255,255,0.06);
-  }
-
+  .vs-container { display: flex; align-items: center; gap: 30px; max-width: 900px; }
+  .vs-box { flex: 1; padding: 30px; border-radius: 16px; background: var(--bg-card); border: 1px solid rgba(255,255,255,0.06); }
   .vs-box.bad { border-color: rgba(253, 121, 168, 0.3); }
   .vs-box.good { border-color: rgba(0, 206, 201, 0.3); }
+  .vs-box.old { border-color: rgba(122, 153, 181, 0.3); }
+  .vs-box.new { border-color: rgba(0, 206, 201, 0.3); }
   .vs-label { font-size: 0.85em; color: var(--text-dim); margin-bottom: 8px; }
   .vs-text { font-size: 1.2em; font-weight: 500; line-height: 1.6; }
-  .vs-arrow { font-size: 1em; color: var(--text-dim); }
   .vs-result { font-size: 0.95em; color: var(--text-dim); margin-top: 10px; }
 
-  /* Animations */
-  @keyframes fadeInUp {
-    from { opacity: 0; transform: translateY(20px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
+  .layer-list { list-style: none; max-width: 800px; width: 100%; }
+  .layer-list li { display: flex; align-items: center; gap: 20px; padding: 18px 24px; margin-bottom: 12px; background: var(--bg-card); border-radius: 12px; border: 1px solid rgba(255,255,255,0.06); font-size: 1.1em; }
+  .layer-num { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.9em; flex-shrink: 0; }
 
-  @keyframes pulse {
-    0%, 100% { opacity: 0.6; }
-    50% { opacity: 1; }
-  }
+  .budget-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 900px; width: 100%; }
+  .budget-item { background: var(--bg-card); border-radius: 12px; padding: 24px; border: 1px solid rgba(255,255,255,0.06); }
+  .budget-item .b-label { font-size: 0.85em; color: var(--text-dim); margin-bottom: 6px; }
+  .budget-item .b-value { font-size: 1.4em; font-weight: 700; }
+  .budget-item .b-desc { font-size: 0.9em; color: var(--text-dim); margin-top: 6px; }
 
-  .animate-in {
-    opacity: 0;
-    animation: fadeInUp 0.6s forwards;
-  }
-
-  .delay-1 { animation-delay: 0.2s; }
-  .delay-2 { animation-delay: 0.4s; }
-  .delay-3 { animation-delay: 0.6s; }
-  .delay-4 { animation-delay: 0.8s; }
-
-  /* Background decorations */
-  .bg-glow {
-    position: absolute;
-    border-radius: 50%;
-    filter: blur(100px);
-    pointer-events: none;
-    opacity: 0.15;
-  }
-
-  .glow-1 {
-    width: 400px; height: 400px;
-    background: var(--accent);
-    top: -100px; right: -100px;
-  }
-
-  .glow-2 {
-    width: 300px; height: 300px;
-    background: var(--accent2);
-    bottom: -50px; left: -50px;
-  }
-
-  /* Four layers */
-  .layer-list {
-    list-style: none;
-    max-width: 800px;
-    width: 100%;
-  }
-
-  .layer-list li {
-    display: flex;
-    align-items: center;
-    gap: 20px;
-    padding: 18px 24px;
-    margin-bottom: 12px;
-    background: var(--bg-card);
-    border-radius: 12px;
-    border: 1px solid rgba(255,255,255,0.06);
-    font-size: 1.15em;
-  }
-
-  .layer-num {
-    width: 36px; height: 36px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: 700;
-    font-size: 0.9em;
-    flex-shrink: 0;
-  }
-
-  .layer-list li:nth-child(1) .layer-num { background: var(--gradient1); }
-  .layer-list li:nth-child(2) .layer-num { background: var(--gradient2); }
-  .layer-list li:nth-child(3) .layer-num { background: var(--gradient4); }
-  .layer-list li:nth-child(4) .layer-num { background: var(--gradient3); }
-
-  /* Budget table */
-  .budget-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 16px;
-    max-width: 900px;
-    width: 100%;
-  }
-
-  .budget-item {
-    background: var(--bg-card);
-    border-radius: 12px;
-    padding: 24px;
-    border: 1px solid rgba(255,255,255,0.06);
-  }
-
-  .budget-item .b-label {
-    font-size: 0.85em;
-    color: var(--text-dim);
-    margin-bottom: 6px;
-  }
-
-  .budget-item .b-value {
-    font-size: 1.4em;
-    font-weight: 700;
-  }
-
-  .budget-item .b-desc {
-    font-size: 0.9em;
-    color: var(--text-dim);
-    margin-top: 6px;
-  }
-
-  /* Three quotes */
-  .three-quotes {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-    max-width: 800px;
-    width: 100%;
-  }
-
-  .q-item {
-    display: flex;
-    align-items: flex-start;
-    gap: 16px;
-    padding: 20px 24px;
-    background: var(--bg-card);
-    border-radius: 12px;
-    border: 1px solid rgba(255,255,255,0.06);
-  }
-
-  .q-num {
-    font-size: 1.6em;
-    font-weight: 900;
-    flex-shrink: 0;
-    line-height: 1;
-    padding-top: 4px;
-  }
-
-  .q-item:nth-child(1) .q-num { color: var(--accent); }
-  .q-item:nth-child(2) .q-num { color: var(--accent2); }
-  .q-item:nth-child(3) .q-num { color: var(--accent3); }
-
+  .three-quotes { display: flex; flex-direction: column; gap: 20px; max-width: 850px; width: 100%; }
+  .q-item { display: flex; align-items: flex-start; gap: 16px; padding: 20px 24px; background: var(--bg-card); border-radius: 12px; border: 1px solid rgba(255,255,255,0.06); }
+  .q-num { font-size: 1.6em; font-weight: 900; flex-shrink: 0; line-height: 1; padding-top: 4px; }
   .q-text { font-size: 1.1em; line-height: 1.6; font-weight: 500; }
+
+  /* ── SG-specific ── */
+  .level-num { font-size: 6em; font-weight: 900; opacity: 0.08; position: absolute; top: 40px; right: 60px; line-height: 1; }
+
+  .flow-box { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; margin: 24px 0; }
+  .flow-node { background: var(--bg-card); border: 1px solid rgba(0,206,201,0.3); border-radius: 10px; padding: 12px 20px; font-size: 1em; font-weight: 500; white-space: nowrap; }
+  .flow-arrow { font-size: 1.2em; color: var(--c-teal); }
+  .flow-node.active-node { border-color: var(--c-teal); background: rgba(0,206,201,0.1); }
+
+  .evolution-bar { display: flex; align-items: stretch; max-width: 1000px; width: 100%; gap: 0; }
+  .evo-step { flex: 1; padding: 20px 16px; text-align: center; position: relative; border-bottom: 4px solid; }
+  .evo-step .evo-label { font-size: 0.8em; color: var(--text-dim); margin-bottom: 6px; }
+  .evo-step .evo-title { font-size: 1em; font-weight: 700; margin-bottom: 4px; }
+  .evo-step .evo-desc { font-size: 0.8em; color: var(--text-dim); }
+  .evo-step .evo-val { font-size: 0.75em; margin-top: 8px; padding: 4px 10px; border-radius: 10px; display: inline-block; }
+  .evo-step:nth-child(1) { border-color: var(--c-teal); }
+  .evo-step:nth-child(2) { border-color: var(--c-blue); }
+  .evo-step:nth-child(3) { border-color: var(--c-purple); }
+  .evo-step:nth-child(4) { border-color: var(--c-yellow); }
+  .evo-step:nth-child(1) .evo-val { background: rgba(0,206,201,0.15); color: var(--c-teal); }
+  .evo-step:nth-child(2) .evo-val { background: rgba(9,132,227,0.15); color: var(--c-blue); }
+  .evo-step:nth-child(3) .evo-val { background: rgba(108,92,231,0.15); color: var(--c-purple); }
+  .evo-step:nth-child(4) .evo-val { background: rgba(253,203,110,0.15); color: var(--c-yellow); }
+  .evo-connector { position: absolute; right: -12px; top: 50%; transform: translateY(-50%); color: var(--text-dim); font-size: 1.2em; z-index: 2; }
+
+  .scenario-table { width: 100%; max-width: 1000px; border-collapse: separate; border-spacing: 0 6px; }
+  .scenario-table th { padding: 12px 20px; font-size: 0.9em; color: var(--text-dim); text-align: left; font-weight: 500; border-bottom: 1px solid rgba(255,255,255,0.08); }
+  .scenario-table td { padding: 14px 20px; font-size: 0.95em; background: var(--bg-card); }
+  .scenario-table td:first-child { border-radius: 10px 0 0 10px; font-weight: 500; }
+  .scenario-table td:last-child { border-radius: 0 10px 10px 0; color: var(--c-teal); }
+
+  .sg-data-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; width: 100%; max-width: 900px; }
+  .sg-data-item { background: var(--bg-card); border-radius: 16px; padding: 24px; border: 1px solid rgba(255,255,255,0.06); }
+  .sg-data-item .d-label { font-size: 0.85em; color: var(--text-dim); margin-bottom: 6px; }
+  .sg-data-item .d-value { font-size: 1.5em; font-weight: 700; }
+  .sg-data-item .d-desc { font-size: 0.9em; color: var(--text-dim); margin-top: 6px; }
+
+  .network-badge { display: inline-block; padding: 6px 16px; border-radius: 20px; font-size: 0.85em; font-weight: 500; margin: 4px; }
+  .nb-teal { background: rgba(0,206,201,0.15); color: var(--c-teal); border: 1px solid rgba(0,206,201,0.3); }
+  .nb-blue { background: rgba(9,132,227,0.15); color: var(--c-blue); border: 1px solid rgba(9,132,227,0.3); }
+  .nb-purple { background: rgba(108,92,231,0.15); color: var(--c-purple); border: 1px solid rgba(108,92,231,0.3); }
+  .nb-yellow { background: rgba(253,203,110,0.15); color: var(--c-yellow); border: 1px solid rgba(253,203,110,0.3); }
+
+  /* ── Animations ── */
+  @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes pulse { 0%, 100% { opacity: 0.6; } 50% { opacity: 1; } }
+  .animate-in { opacity: 0; animation: fadeInUp 0.6s forwards; }
+  p.animate-in { font-family: -apple-system; font-weight: 300; }
+  .delay-1 { animation-delay: 0.2s; } .delay-2 { animation-delay: 0.4s; }
+  .delay-3 { animation-delay: 0.6s; } .delay-4 { animation-delay: 0.8s; }
+
+  .bg-glow { position: absolute; border-radius: 50%; filter: blur(100px); pointer-events: none; opacity: 0.12; }
+  .glow-1 { width: 400px; height: 400px; background: var(--accent); top: -100px; right: -100px; }
+  .glow-2 { width: 300px; height: 300px; background: var(--accent2); bottom: -50px; left: -50px; }
+  .glow-3 { width: 350px; height: 350px; background: var(--accent3); top: 50%; left: -80px; }
 </style>
 </head>
 <body>
 
 <div class="progress" id="progress"></div>
+<div class="section-tag" id="sectionTag"></div>
 
-<!-- Slide 0: Cover -->
-<div class="slide active" data-slide="0">
-  <div class="bg-glow glow-1"></div>
-  <div class="bg-glow glow-2"></div>
+<!-- ═══════════════════════════════════════════════ -->
+<!-- ██  COVER : 总封面                            ██ -->
+<!-- ═══════════════════════════════════════════════ -->
+
+<div class="slide active" data-section="bridge" data-section-label="">
+  <div class="bg-glow glow-1"></div><div class="bg-glow glow-2"></div><div class="bg-glow glow-3"></div>
   <div class="center">
-    <h1 class="animate-in" style="font-size:3.8em;">AI <span class="highlight2">脑炸</span></h1>
-    <h2 class="animate-in delay-1" style="font-weight:300; font-size:1.8em; color:var(--text-dim);">当 AI 跑得比大脑快</h2>
-    <p class="animate-in delay-2" style="margin-top:40px; color:var(--text-dim); font-size:1em;">一份关于"我们为什么越来越焦虑，以及该怎么办"的内部分享</p>
-    <p class="animate-in delay-3" style="color:rgba(255,255,255,0.25); font-size:0.85em; margin-top:16px;">2026.05 ｜ 内部分享</p>
+    <h1 class="animate-in" style="font-size:3.4em; line-height:1.3;">从<span style="background:linear-gradient(135deg,#fd79a8,#6c5ce7);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">脑炸</span>到<span style="background:linear-gradient(135deg,#00cec9,#0984e3);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">脑图</span></h1>
+    <h2 class="animate-in delay-1" style="font-weight:300; font-size:1.8em; color:var(--text-dim); margin-top:8px;">AI 时代的认知重建</h2>
+    <div class="animate-in delay-2" style="margin-top:48px; display:flex; gap:24px; justify-content:center;">
+      <span style="padding:8px 20px; border-radius:24px; font-size:0.9em; background:rgba(253,121,168,0.12); color:var(--c-pink); border:1px solid rgba(253,121,168,0.25);">上篇 · AI脑炸</span>
+      <span style="padding:8px 20px; border-radius:24px; font-size:0.9em; background:rgba(0,206,201,0.12); color:var(--c-teal); border:1px solid rgba(0,206,201,0.25);">下篇 · Skill Graph</span>
+    </div>
+    <p class="animate-in delay-3" style="color:rgba(255,255,255,0.35); font-size:0.95em; margin-top:40px;">2026.05 ｜ 王旺旺</p>
   </div>
 </div>
 
-<!-- Slide 1: Self-test -->
-<div class="slide" data-slide="1">
+<!-- ═══════════════════════════════════════════════ -->
+<!-- ██  PART 1 : AI 脑炸                          ██ -->
+<!-- ═══════════════════════════════════════════════ -->
+
+<div class="slide" data-section="brain" data-section-label="AI 脑炸">
+  <div class="bg-glow glow-1"></div><div class="bg-glow glow-2"></div>
+  <div class="center">
+    <h1 class="animate-in" style="font-size:3.8em;">AI <span class="highlight2">脑炸</span></h1>
+    <h2 class="animate-in delay-1" style="font-weight:300; font-size:1.8em; color:var(--text-dim);">当 AI 跑得比大脑快</h2>
+  </div>
+</div>
+
+<div class="slide" data-section="brain" data-section-label="AI 脑炸">
   <div class="center" style="margin-bottom: 30px;">
     <h2 class="animate-in">先做一个<span class="highlight2">自测</span></h2>
     <p class="animate-in delay-1 subtitle">过去 3 个月，你命中了几条？</p>
@@ -616,62 +305,35 @@
     <li><span class="check-icon"></span>同时关注了 10+ 个 AI 公众号/博主，但越看越焦虑</li>
     <li><span class="check-icon"></span>明知道应该学，但就是提不起劲——习得性无力感</li>
   </ul>
-  <p class="animate-in delay-4" style="margin-top:24px; color:var(--text-dim); font-size:1.1em;">命中 3 条以上？你大概率<strong style="color:var(--accent2);">"脑炸"</strong>了</p>
+  <p class="animate-in delay-4" style="margin-top:24px; color:var(--text-dim); font-size:1.1em;">命中 3 条以上？你大概率<strong style="color:var(--c-pink);">"脑炸"</strong>了</p>
 </div>
 
-<!-- Slide 2: Definition -->
-<div class="slide" data-slide="2">
+<div class="slide" data-section="brain" data-section-label="AI 脑炸">
   <div class="center" style="margin-bottom: 36px;">
     <h2>AI 脑炸到底是什么？</h2>
     <p class="subtitle" style="max-width:600px; margin:10px auto 0;">不是一种病，而是一种复合体验</p>
   </div>
   <ul class="layer-list">
-    <li class="animate-in delay-1"><span class="layer-num">1</span><span><strong>信息洪水</strong> — 每天 4 个新模型发布，6700+ 工具，追不完</span></li>
-    <li class="animate-in delay-2"><span class="layer-num">2</span><span><strong>能力震撼</strong> — AI 10 秒写出你 2 小时的方案，你算什么？</span></li>
-    <li class="animate-in delay-3"><span class="layer-num">3</span><span><strong>身份迷雾</strong> — 如果 AI 能做我的事，"我"的价值是什么？</span></li>
-    <li class="animate-in delay-4"><span class="layer-num">4</span><span><strong>选择瘫痪</strong> — 什么都想学、什么都没学、什么都焦虑</span></li>
+    <li class="animate-in delay-1"><span class="layer-num" style="background:var(--gradient1);">1</span><span><strong>信息洪水</strong> — 每天 4 个新模型发布，6700+ 工具，追不完</span></li>
+    <li class="animate-in delay-2"><span class="layer-num" style="background:var(--gradient2);">2</span><span><strong>能力震撼</strong> — AI 10 秒写出你 2 小时的方案，你算什么？</span></li>
+    <li class="animate-in delay-3"><span class="layer-num" style="background:var(--gradient4);">3</span><span><strong>身份迷雾</strong> — 如果 AI 能做我的事，"我"的价值是什么？</span></li>
+    <li class="animate-in delay-4"><span class="layer-num" style="background:var(--gradient3);">4</span><span><strong>选择瘫痪</strong> — 什么都想学、什么都没学、什么都焦虑</span></li>
   </ul>
 </div>
 
-<!-- Slide 3: Data shock -->
-<div class="slide" data-slide="3">
+<div class="slide" data-section="brain" data-section-label="AI 脑炸">
   <h2 class="center animate-in" style="margin-bottom:36px;">感受一下这个<span class="highlight">速度</span></h2>
   <div class="data-grid">
-    <div class="data-item animate-in delay-1">
-      <div class="big-number highlight">1,509</div>
-      <div class="label">2025 年中国大模型发布数</div>
-      <div class="note">占全球 40%，世界第一</div>
-    </div>
-    <div class="data-item animate-in delay-1">
-      <div class="big-number highlight2">6,700<span style="font-size:0.5em;">+</span></div>
-      <div class="label">全球 AI 工具数量</div>
-      <div class="note">仅主流平台追踪到的</div>
-    </div>
-    <div class="data-item animate-in delay-2">
-      <div class="big-number highlight3">5.15<span style="font-size:0.5em;">亿</span></div>
-      <div class="label">中国 AI 用户</div>
-      <div class="note">6 个月翻一番</div>
-    </div>
-    <div class="data-item animate-in delay-2">
-      <div class="big-number highlight4">5,810<span style="font-size:0.5em;">亿$</span></div>
-      <div class="label">2025 全球 AI 投资</div>
-      <div class="note">是 2024 年的 2.3 倍</div>
-    </div>
-    <div class="data-item animate-in delay-3">
-      <div class="big-number highlight">30<span style="font-size:0.5em;">倍</span></div>
-      <div class="label">AI 算力 5 年累计增长</div>
-      <div class="note">自 2022 年起每年 ×3</div>
-    </div>
-    <div class="data-item animate-in delay-3">
-      <div class="big-number highlight2">558<span style="font-size:0.5em;">万</span></div>
-      <div class="label">GitHub AI 项目数</div>
-      <div class="note">比 2020 年增长 5 倍</div>
-    </div>
+    <div class="data-item animate-in delay-1"><div class="big-number highlight">1,509</div><div class="label">2025 年中国大模型发布数</div><div class="note">占全球 40%，世界第一</div></div>
+    <div class="data-item animate-in delay-1"><div class="big-number highlight2">6,700<span style="font-size:0.5em;">+</span></div><div class="label">全球 AI 工具数量</div><div class="note">仅主流平台追踪到的</div></div>
+    <div class="data-item animate-in delay-2"><div class="big-number highlight3">5.15<span style="font-size:0.5em;">亿</span></div><div class="label">中国 AI 用户</div><div class="note">6 个月翻一番</div></div>
+    <div class="data-item animate-in delay-2"><div class="big-number highlight4">5,810<span style="font-size:0.5em;">亿$</span></div><div class="label">2025 全球 AI 投资</div><div class="note">是 2024 年的 2.3 倍</div></div>
+    <div class="data-item animate-in delay-3"><div class="big-number highlight">30<span style="font-size:0.5em;">倍</span></div><div class="label">AI 算力 5 年累计增长</div><div class="note">自 2022 年起每年 ×3</div></div>
+    <div class="data-item animate-in delay-3"><div class="big-number highlight2">558<span style="font-size:0.5em;">万</span></div><div class="label">GitHub AI 项目数</div><div class="note">比 2020 年增长 5 倍</div></div>
   </div>
 </div>
 
-<!-- Slide 4: Metaphor -->
-<div class="slide" data-slide="4">
+<div class="slide" data-section="brain" data-section-label="AI 脑炸">
   <div class="bg-glow glow-1"></div>
   <div class="center">
     <h2 class="animate-in" style="font-size:2em; color:var(--text-dim); font-weight:300;">本质</h2>
@@ -680,42 +342,25 @@
   </div>
 </div>
 
-<!-- Slide 5: Three reactions -->
-<div class="slide" data-slide="5">
+<div class="slide" data-section="brain" data-section-label="AI 脑炸">
   <h2 class="center animate-in" style="margin-bottom:36px;">三种应激反应</h2>
   <div class="reaction-grid">
-    <div class="reaction animate-in delay-1">
-      <div class="emoji">🧊</div>
-      <div class="rname">冻结</div>
-      <div class="rdesc">什么都不做<br>假装 AI 不存在</div>
-      <p style="font-size:0.85em; color:var(--accent2); margin-top:12px;">"等等再说吧，现在还早"</p>
-    </div>
-    <div class="reaction animate-in delay-2">
-      <div class="emoji">🏃</div>
-      <div class="rname">狂奔</div>
-      <div class="rdesc">疯狂囤工具<br>追热点、报课程</div>
-      <p style="font-size:0.85em; color:var(--accent2); margin-top:12px;">"收藏夹 200 个链接，用了 3 个"</p>
-    </div>
-    <div class="reaction animate-in delay-3">
-      <div class="emoji">🛋️</div>
-      <div class="rname">躺平</div>
-      <div class="rdesc">认为自己跟不上<br>直接放弃</div>
-      <p style="font-size:0.85em; color:var(--accent2); margin-top:12px;">"大不了被淘汰"</p>
-    </div>
+    <div class="reaction animate-in delay-1"><div class="emoji">🧊</div><div class="rname">冻结</div><div class="rdesc">什么都不做<br>假装 AI 不存在</div><p style="font-size:0.85em; color:var(--c-pink); margin-top:12px;">"等等再说吧，现在还早"</p></div>
+    <div class="reaction animate-in delay-2"><div class="emoji">🏃</div><div class="rname">狂奔</div><div class="rdesc">疯狂囤工具<br>追热点、报课程</div><p style="font-size:0.85em; color:var(--c-pink); margin-top:12px;">"收藏夹 200 个链接，用了 3 个"</p></div>
+    <div class="reaction animate-in delay-3"><div class="emoji">🛋️</div><div class="rname">躺平</div><div class="rdesc">认为自己跟不上<br>直接放弃</div><p style="font-size:0.85em; color:var(--c-pink); margin-top:12px;">"大不了被淘汰"</p></div>
   </div>
-  <p class="animate-in delay-4" style="margin-top:30px; color:var(--text-dim); font-size:1.1em;">都是正常反应，但<strong style="color:var(--accent);">都不是有效策略</strong></p>
+  <p class="animate-in delay-4" style="margin-top:30px; color:var(--text-dim); font-size:1.1em;">都是正常反应，但<strong style="color:var(--c-purple);">都不是有效策略</strong></p>
 </div>
 
-<!-- Slide 6: Research -->
-<div class="slide" data-slide="6">
+<div class="slide" data-section="brain" data-section-label="AI 脑炸">
   <div class="center" style="max-width:800px;">
     <h2 class="animate-in" style="margin-bottom:24px;">"脑炸"有<span class="highlight3">论文背书</span></h2>
     <div class="card animate-in delay-1" style="margin-bottom:20px; text-align:left;">
-      <p style="font-size:0.9em; color:var(--accent3); margin-bottom:8px;">Frontiers in Psychology · 2025-2026</p>
-      <p style="font-size:1.15em; line-height:1.7;">长期使用 AI 与<strong>信息过载高度相关</strong>（r = 0.905）<br>同时<strong>显著降低决策自信</strong>（r = -0.360）</p>
+      <p style="font-size:0.9em; color:var(--c-teal); margin-bottom:8px;">Frontiers in Psychology · 2025-2026</p>
+      <p style="font-size:16px; line-height:1.7; font-weight:300;">长期使用 AI 与<strong style="font-size:16px;">信息过载高度相关</strong>（r = 0.905）<br>同时<strong>显著降低决策自信</strong>（r = -0.360）</p>
     </div>
     <div class="card animate-in delay-2" style="text-align:left;">
-      <p style="font-size:0.9em; color:var(--accent2); margin-bottom:12px;">AI 时代"数字倦怠"六维度</p>
+      <p style="font-size:0.9em; color:var(--c-pink); margin-bottom:12px;">AI 时代"数字倦怠"六维度</p>
       <div class="three-col" style="gap:12px;">
         <span class="card" style="padding:12px; text-align:center; font-size:0.9em;">认知过载</span>
         <span class="card" style="padding:12px; text-align:center; font-size:0.9em;">情绪耗竭</span>
@@ -728,8 +373,7 @@
   </div>
 </div>
 
-<!-- Slide 7: Solutions intro -->
-<div class="slide" data-slide="7">
+<div class="slide" data-section="brain" data-section-label="AI 脑炸">
   <div class="bg-glow glow-2"></div>
   <div class="center">
     <p class="animate-in" style="font-size:1.2em; color:var(--text-dim);">Part 2</p>
@@ -738,141 +382,86 @@
   </div>
 </div>
 
-<!-- Slide 8: Principle 0 -->
-<div class="slide" data-slide="8">
+<div class="slide" data-section="brain" data-section-label="AI 脑炸">
   <div class="strat-num">0</div>
   <div class="left">
     <h3 class="animate-in" style="color:var(--text-dim);">原则 0</h3>
     <h2 class="animate-in delay-1" style="font-size:2.2em;">承认脑炸是<span class="highlight2">正常的</span></h2>
     <p class="animate-in delay-2" style="margin-top:20px; max-width:700px; color:var(--text-dim); line-height:1.8;">你焦虑不是因为你不够好，而是你处在人类历史上信息增速最快的窗口期。</p>
-    <div class="quote animate-in delay-3">
-      你是"AI 移民"，不是"AI 原住民"。<br>移民适应新环境需要时间，这不丢人。
-    </div>
+    <div class="quote animate-in delay-3">你是"AI 移民"，不是"AI 原住民"。<br>移民适应新环境需要时间，这不丢人。</div>
   </div>
 </div>
 
-<!-- Slide 9: Strategy 1 -->
-<div class="slide" data-slide="9">
-  <div class="strat-num" style="color: var(--accent);">1</div>
+<div class="slide" data-section="brain" data-section-label="AI 脑炸">
+  <div class="strat-num" style="color:var(--c-purple);">1</div>
   <div class="left">
-    <h3 class="animate-in" style="color:var(--accent);">策略 1</h3>
+    <h3 class="animate-in" style="color:var(--c-purple);">策略 1</h3>
     <h2 class="animate-in delay-1">减法思维：不追热点，<span class="highlight">只追场景</span></h2>
     <div class="vs-container animate-in delay-2" style="margin-top:30px;">
-      <div class="vs-box bad">
-        <div class="vs-label" style="color:var(--accent2);">❌ 错误问法</div>
-        <div class="vs-text">"最近出了什么新 AI 工具？"</div>
-        <div class="vs-result">→ 追不完的，别追</div>
-      </div>
-      <div class="vs-box good">
-        <div class="vs-label" style="color:var(--accent3);">✅ 正确问法</div>
-        <div class="vs-text">"我工作中最痛的 3 件事是什么？<br>有没有 AI 能帮我？"</div>
-        <div class="vs-result">→ 以终为始</div>
-      </div>
+      <div class="vs-box bad"><div class="vs-label" style="color:var(--c-pink);">❌ 错误问法</div><div class="vs-text">"最近出了什么新 AI 工具？"</div><div class="vs-result">→ 追不完的，别追</div></div>
+      <div class="vs-box good"><div class="vs-label" style="color:var(--c-teal);">✅ 正确问法</div><div class="vs-text">"我工作中最痛的 3 件事是什么？<br>有没有 AI 能帮我？"</div><div class="vs-result">→ 以终为始</div></div>
     </div>
     <p class="animate-in delay-3" style="margin-top:28px; font-size:1.2em; font-weight:500;">你不需要 100 个工具，只需要 <span class="highlight3">2-3 个真正省你 2 小时/天的</span></p>
   </div>
 </div>
 
-<!-- Slide 10: Strategy 2 -->
-<div class="slide" data-slide="10">
-  <div class="strat-num" style="color: var(--accent2);">2</div>
+<div class="slide" data-section="brain" data-section-label="AI 脑炸">
+  <div class="strat-num" style="color:var(--c-pink);">2</div>
   <div class="left">
-    <h3 class="animate-in" style="color:var(--accent2);">策略 2</h3>
+    <h3 class="animate-in" style="color:var(--c-pink);">策略 2</h3>
     <h2 class="animate-in delay-1">T 型学习：<span class="highlight2">一横一纵</span></h2>
     <div class="two-col animate-in delay-2" style="margin-top:24px;">
-      <div class="card card-accent">
-        <h3 style="color:var(--accent);">20% 精力 → 广度</h3>
-        <p>了解 AI 大趋势和主要品类</p>
-        <p style="margin-top:8px;">目标：能听懂、能聊、不被骗</p>
-      </div>
-      <div class="card card-pink">
-        <h3 style="color:var(--accent2);">80% 精力 → 深度</h3>
-        <p>在一个场景/工具上深扎</p>
-        <p style="margin-top:8px;">目标：用出体感、能教别人</p>
-      </div>
-    </div>
-    <div class="card animate-in delay-3" style="margin-top:20px; border-left:3px solid var(--accent3);">
-      <p style="font-size:0.95em;"><strong style="color:var(--accent3);">案例：</strong>一个运营同学只深度学了 Kimi 的长文档分析，三个月后竞品报告从 <strong>2 天 → 3 小时</strong>，获得晋升提名</p>
+      <div class="card card-accent"><h3 style="color:var(--c-purple);">20% 精力 → 广度</h3><p>了解 AI 大趋势和主要品类</p><p style="margin-top:8px;">目标：能听懂、能聊、不被骗</p></div>
+      <div class="card card-pink"><h3 style="color:var(--c-pink);">80% 精力 → 深度</h3><p>在一个场景/工具上深扎</p><p style="margin-top:8px;">目标：用出体感、能教别人</p></div>
     </div>
   </div>
 </div>
 
-<!-- Slide 11: Strategy 3 -->
-<div class="slide" data-slide="11">
-  <div class="strat-num" style="color: var(--accent3);">3</div>
+<div class="slide" data-section="brain" data-section-label="AI 脑炸">
+  <div class="strat-num" style="color:var(--c-teal);">3</div>
   <div class="left">
-    <h3 class="animate-in" style="color:var(--accent3);">策略 3</h3>
+    <h3 class="animate-in" style="color:var(--c-teal);">策略 3</h3>
     <h2 class="animate-in delay-1">把 AI 当<span class="highlight3">"实习生"</span>而不是"终结者"</h2>
     <div class="vs-container animate-in delay-2" style="margin-top:24px;">
-      <div class="vs-box bad">
-        <div class="vs-label" style="color:var(--accent2);">框架 A</div>
-        <div class="vs-text">"AI 是来取代我的"</div>
-        <div class="vs-result">→ 恐惧、抗拒、无力</div>
-      </div>
-      <div class="vs-box good">
-        <div class="vs-label" style="color:var(--accent3);">框架 B</div>
-        <div class="vs-text">"AI 是一个能力强<br>但没经验的实习生"</div>
-        <div class="vs-result">→ 好奇、掌控、合作</div>
-      </div>
+      <div class="vs-box bad"><div class="vs-label" style="color:var(--c-pink);">框架 A</div><div class="vs-text">"AI 是来取代我的"</div><div class="vs-result">→ 恐惧、抗拒、无力</div></div>
+      <div class="vs-box good"><div class="vs-label" style="color:var(--c-teal);">框架 B</div><div class="vs-text">"AI 是一个能力强<br>但没经验的实习生"</div><div class="vs-result">→ 好奇、掌控、合作</div></div>
     </div>
     <p class="animate-in delay-3" style="margin-top:24px; font-size:1.15em;">你是<span class="highlight3">管理者</span>，AI 是<span class="highlight">执行者</span>。你的价值在于知道该执行什么。</p>
   </div>
 </div>
 
-<!-- Slide 12: Andrew Ng quote -->
-<div class="slide" data-slide="12">
+<div class="slide" data-section="brain" data-section-label="AI 脑炸">
   <div class="bg-glow glow-1"></div>
   <div class="center" style="max-width:800px;">
     <p class="animate-in" style="font-size:0.95em; color:var(--text-dim);">吴恩达 · 2026 达沃斯论坛</p>
-    <div class="quote animate-in delay-1" style="border-left-color:var(--accent3);">
-      AI 正在切断年轻人的"认知反馈回路"——大模型几秒生成高质量初稿，导致新人失去了实践学习的机会。
-      <span class="quote-author">—— Andrew Ng</span>
-    </div>
+    <div class="quote animate-in delay-1" style="border-left-color:var(--c-teal);">AI 正在切断年轻人的"认知反馈回路"——大模型几秒生成高质量初稿，导致新人失去了实践学习的机会。<span class="quote-author">—— Andrew Ng</span></div>
     <div class="card animate-in delay-2" style="margin-top:20px; text-align:left;">
-      <h3 style="color:var(--accent3);">他的建议</h3>
+      <h3 style="color:var(--c-teal);">他的建议</h3>
       <p>把 AI 当作<strong>"职业教练"</strong>和<strong>"能力加速器"</strong>——用它模拟训练，在 <strong>6 个月</strong>内压缩过去需要 <strong>5 年</strong>才能获得的经验。</p>
-      <p style="margin-top:12px; color:var(--accent3);">关键：不是让 AI 替你干活，而是让 AI 帮你"加速练级"</p>
+      <p style="margin-top:12px; color:var(--c-teal);">关键：不是让 AI 替你干活，而是让 AI 帮你"加速练级"</p>
     </div>
   </div>
 </div>
 
-<!-- Slide 13: Strategy 4 -->
-<div class="slide" data-slide="13">
-  <div class="strat-num" style="color: var(--accent4);">4</div>
+<div class="slide" data-section="brain" data-section-label="AI 脑炸">
+  <div class="strat-num" style="color:var(--c-yellow);">4</div>
   <div class="left">
-    <h3 class="animate-in" style="color:var(--accent4);">策略 4</h3>
+    <h3 class="animate-in" style="color:var(--c-yellow);">策略 4</h3>
     <h2 class="animate-in delay-1">设定 AI 学习<span class="highlight4">"预算"</span></h2>
     <div class="budget-grid animate-in delay-2">
-      <div class="budget-item">
-        <div class="b-label">每日 AI 信息</div>
-        <div class="b-value" style="color:var(--accent3);">≤ 15 分钟</div>
-        <div class="b-desc">只看 1 个信息源，刷完关掉</div>
-      </div>
-      <div class="budget-item">
-        <div class="b-label">每周 AI 实操</div>
-        <div class="b-value" style="color:var(--accent);">2-3 小时</div>
-        <div class="b-desc">固定时间段，完成一个实际任务</div>
-      </div>
-      <div class="budget-item">
-        <div class="b-label">每月 AI 复盘</div>
-        <div class="b-value" style="color:var(--accent2);">1 小时</div>
-        <div class="b-desc">AI 帮我省了多少时间？哪些该砍？</div>
-      </div>
-      <div class="budget-item">
-        <div class="b-label">AI 课程/社群</div>
-        <div class="b-value" style="color:var(--accent4);">≤ 2 个</div>
-        <div class="b-desc">超过 2 个 = 制造焦虑</div>
-      </div>
+      <div class="budget-item"><div class="b-label">每日 AI 信息</div><div class="b-value" style="color:var(--c-teal);">≤ 15 分钟</div><div class="b-desc">只看 1 个信息源，刷完关掉</div></div>
+      <div class="budget-item"><div class="b-label">每周 AI 实操</div><div class="b-value" style="color:var(--c-purple);">2-3 小时</div><div class="b-desc">固定时间段，完成一个实际任务</div></div>
+      <div class="budget-item"><div class="b-label">每月 AI 复盘</div><div class="b-value" style="color:var(--c-pink);">1 小时</div><div class="b-desc">AI 帮我省了多少时间？哪些该砍？</div></div>
+      <div class="budget-item"><div class="b-label">AI 课程/社群</div><div class="b-value" style="color:var(--c-yellow);">≤ 2 个</div><div class="b-desc">超过 2 个 = 制造焦虑</div></div>
     </div>
     <p class="animate-in delay-3" style="margin-top:24px; font-size:1.15em;">核心：不是<span style="color:var(--text-dim);">"抽空学 AI"</span>，而是<span class="highlight4">"用 AI 做正在做的事"</span></p>
   </div>
 </div>
 
-<!-- Slide 14: Strategy 5 -->
-<div class="slide" data-slide="14">
-  <div class="strat-num" style="color: var(--accent);">5</div>
+<div class="slide" data-section="brain" data-section-label="AI 脑炸">
+  <div class="strat-num" style="color:var(--c-purple);">5</div>
   <div class="left">
-    <h3 class="animate-in" style="color:var(--accent);">策略 5</h3>
+    <h3 class="animate-in" style="color:var(--c-purple);">策略 5</h3>
     <h2 class="animate-in delay-1">重建<span class="highlight">"不可替代性"</span>坐标系</h2>
     <table class="value-table animate-in delay-2">
       <tr><td>定义问题</td><td class="arrow">→</td><td>你决定<strong>"做什么"</strong></td></tr>
@@ -884,83 +473,396 @@
   </div>
 </div>
 
-<!-- Slide 15: Key insight -->
-<div class="slide" data-slide="15">
-  <div class="bg-glow glow-1"></div>
-  <div class="bg-glow glow-2"></div>
+<div class="slide" data-section="brain" data-section-label="AI 脑炸">
+  <div class="bg-glow glow-1"></div><div class="bg-glow glow-2"></div>
   <div class="center">
-    <h1 class="animate-in" style="font-size:2.6em; max-width:900px; line-height:1.5;">
-      AI 是最强的 <span class="highlight3">"How"</span><br>
-      你是不可替代的 <span class="highlight">"What"</span> 和 <span class="highlight2">"Why"</span>
-    </h1>
-    <div class="quote animate-in delay-2" style="margin-top:36px; border-left-color:var(--accent3);">
-      人性共情、伦理判断、道德选择，将成为人类的终极护城河。<br>未来的领导者将是"人机协同系统的架构师"。
-      <span class="quote-author">—— 吴恩达 · 2026 达沃斯</span>
-    </div>
+    <h1 class="animate-in" style="font-size:2.6em; max-width:900px; line-height:1.5;">AI 是最强的 <span class="highlight3">"How"</span><br>你是不可替代的 <span class="highlight">"What"</span> 和 <span class="highlight2">"Why"</span></h1>
+    <div class="quote animate-in delay-2" style="margin-top:36px; border-left-color:var(--c-teal);">人性共情、伦理判断、道德选择，将成为人类的终极护城河。<br>未来的领导者将是"人机协同系统的架构师"。<span class="quote-author">—— 吴恩达 · 2026 达沃斯</span></div>
   </div>
 </div>
 
-<!-- Slide 16: Three sentences -->
-<div class="slide" data-slide="16">
+<div class="slide" data-section="brain" data-section-label="AI 脑炸">
   <div class="center" style="margin-bottom:30px;">
     <h2 class="animate-in">写给此刻脑炸的你</h2>
-    <p class="animate-in delay-1 subtitle">三句话，存在备忘录里</p>
   </div>
   <div class="three-quotes">
-    <div class="q-item animate-in delay-1">
-      <span class="q-num">1</span>
-      <span class="q-text">你不需要追上 AI 的速度，你只需要比昨天的自己多用一点 AI。</span>
-    </div>
-    <div class="q-item animate-in delay-2">
-      <span class="q-num">2</span>
-      <span class="q-text">焦虑的对立面不是"学完所有 AI"，而是"用 AI 搞定了一件实事"。</span>
-    </div>
-    <div class="q-item animate-in delay-3">
-      <span class="q-num">3</span>
-      <span class="q-text">AI 时代最值钱的能力不是"会用工具"，而是"知道什么问题值得解决"。</span>
-    </div>
+    <div class="q-item animate-in delay-1"><span class="q-num" style="color:var(--c-purple);">1</span><span class="q-text">你不需要追上 AI 的速度，你只需要比昨天的自己多用一点 AI。</span></div>
+    <div class="q-item animate-in delay-2"><span class="q-num" style="color:var(--c-pink);">2</span><span class="q-text">焦虑的对立面不是"学完所有 AI"，而是"用 AI 搞定了一件实事"。</span></div>
+    <div class="q-item animate-in delay-3"><span class="q-num" style="color:var(--c-teal);">3</span><span class="q-text">AI 时代最值钱的能力不是"会用工具"，而是"知道什么问题值得解决"。</span></div>
   </div>
 </div>
 
-<!-- Slide 17: Action -->
-<div class="slide" data-slide="17">
-  <h2 class="center animate-in" style="margin-bottom:36px;">最小行动包</h2>
-  <div class="action-timeline">
-    <div class="action-card animate-in delay-1">
-      <div class="time-label">今天就能做</div>
-      <p>打开你最常用的 AI 工具，把明天<strong>最烦的一件事</strong>扔给它试试</p>
-    </div>
-    <div class="action-card animate-in delay-2">
-      <div class="time-label">这周可以做</div>
-      <p>找一个工作中的<strong>重复性任务</strong>，用 AI 跑一遍完整流程</p>
-    </div>
-    <div class="action-card animate-in delay-3">
-      <div class="time-label">这个月争取</div>
-      <p>在团队内做一次<strong>"我用 AI 搞定了 XX"</strong>的小分享</p>
-    </div>
-  </div>
-</div>
-
-<!-- Slide 18: Final -->
-<div class="slide" data-slide="18">
-  <div class="bg-glow glow-1"></div>
-  <div class="bg-glow glow-2"></div>
+<div class="slide" data-section="brain" data-section-label="AI 脑炸">
+  <div class="bg-glow glow-1"></div><div class="bg-glow glow-2"></div>
   <div class="center">
     <p class="animate-in" style="font-size:1.3em; color:var(--text-dim); margin-bottom:20px;">最后一句</p>
-    <div class="final-text animate-in delay-1">
-      脑炸不可怕<br>
-      可怕的是脑炸之后<br>
-      <span style="color:var(--text-dim);">什么都不做，或者什么都想做</span>
-    </div>
-    <h1 class="animate-in delay-2" style="margin-top:40px; font-size:2.8em;">
-      <span class="highlight3">选一件事</span>，用 AI 做完它
-    </h1>
-    <p class="animate-in delay-3" style="margin-top:12px; color:var(--text-dim);">这就是你的第一步。</p>
-    <p class="animate-in delay-4" style="margin-top:60px; color:rgba(255,255,255,0.2); font-size:0.9em;">谢谢</p>
+    <div class="final-text animate-in delay-1">脑炸不可怕<br>可怕的是脑炸之后<br><span style="color:var(--text-dim);">什么都不做，或者什么都想做</span></div>
+    <h1 class="animate-in delay-2" style="margin-top:40px; font-size:2.8em;"><span class="highlight3">选一件事</span>，用 AI 做完它</h1>
   </div>
 </div>
 
-<!-- Navigation dots -->
+<!-- ═══════════════════════════════════════════════ -->
+<!-- ██  BRIDGE : 过渡页  (2 slides)               ██ -->
+<!-- ═══════════════════════════════════════════════ -->
+
+<div class="slide" data-section="bridge" data-section-label="过渡">
+  <div class="bg-glow glow-1"></div><div class="bg-glow glow-2"></div>
+  <div class="center" style="max-width:800px;">
+    <p class="animate-in" style="font-size:1.1em; color:var(--text-dim);">上半场我们聊了 AI 脑炸的四层症状和五个应对策略</p>
+    <p class="animate-in delay-1" style="margin-top:16px; font-size:1.1em; color:var(--text-dim);">你可能已经注意到，所有策略都指向同一个底层问题——</p>
+    <h1 class="animate-in delay-2" style="margin-top:28px; font-size:2.4em;">你需要知道自己在 AI 时代的<br><span class="highlight2">"位置"</span>在哪里</h1>
+    <div class="card animate-in delay-3" style="margin-top:28px; text-align:left; border-left:3px solid var(--c-pink);">
+      <p style="font-size:1em; line-height:1.8;">策略 1 说"只追场景"—— 但你怎么知道哪些场景跟你最相关？<br>策略 2 说"T 型学习，深扎一个方向"—— 但你怎么选那个"一纵"？<br>策略 5 说"构建不可替代性的新坐标系"—— 但这个坐标系长什么样？</p>
+    </div>
+  </div>
+</div>
+
+<div class="slide" data-section="bridge" data-section-label="过渡">
+  <div class="bg-glow glow-1"></div><div class="bg-glow glow-2"></div>
+  <div class="center" style="max-width:800px;">
+    <h2 class="animate-in" style="font-size:1.8em; color:var(--text-dim); font-weight:300;">这些问题的答案，都藏在一张"地图"里</h2>
+    <h1 class="animate-in delay-1" style="margin-top:24px; font-size:3.2em;">Skill <span class="hl1">Graph</span></h1>
+    <p class="animate-in delay-1" style="font-size:1.2em; color:var(--text-dim); margin-top:8px;">技能图谱</p>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════ -->
+<!-- ██  PART 2 : Skill Graph  (slides 0-26)       ██ -->
+<!-- ═══════════════════════════════════════════════ -->
+
+<div class="slide" data-section="sg" data-section-label="Skill Graph">
+  <div class="bg-glow glow-1"></div><div class="bg-glow glow-2"></div>
+  <div class="center">
+    <h1 class="animate-in" style="font-size:3.6em;">Skill <span class="hl1">Graph</span></h1>
+    <h2 class="animate-in delay-1" style="font-weight:300; font-size:1.6em; color:var(--text-dim);">从单点技能到智能网络的进化之路</h2>
+  </div>
+</div>
+
+<div class="slide" data-section="sg" data-section-label="Skill Graph">
+  <div class="center" style="max-width:850px;">
+    <h2 class="animate-in" style="font-size:2em; color:var(--text-dim); font-weight:300;">想象一下</h2>
+    <h2 class="animate-in delay-1" style="font-size:1.8em; margin-top:16px;">你的 AI 助手掌握了 <span class="hl1">50 个 Skill</span></h2>
+    <p class="animate-in delay-2" style="margin-top:16px; color:var(--text-dim);">写文案、做数据分析、生成图表、查 CRM、发邮件、做竞品调研……</p>
+    <p class="animate-in delay-2" style="margin-top:28px; font-size:1.3em;">当你说 <strong>"帮我准备下周一的客户汇报"</strong>——</p>
+    <ul class="layer-list animate-in delay-3" style="margin-top:24px;">
+      <li><span style="color:var(--c-teal);">?</span> 谁来决定调用哪些 Skill？</li>
+      <li><span style="color:var(--c-blue);">?</span> 按什么顺序调用？中间失败了怎么办？</li>
+      <li><span style="color:var(--c-purple);">?</span> 新加一个 Skill，怎么让系统自动知道它能跟谁配合？</li>
+    </ul>
+  </div>
+</div>
+
+<div class="slide" data-section="sg" data-section-label="Skill Graph">
+  <div class="bg-glow glow-1"></div>
+  <div class="center">
+    <p class="animate-in" style="font-size:1.2em; color:var(--text-dim);">50 个"散装"Skill → 每个问题都需要人来回答</p>
+    <h1 class="animate-in delay-1" style="font-size:2.4em; max-width:900px; margin-top:24px;">但如果这 50 个 Skill 被组织成一张<span class="hl1">"图"</span>——<br>AI 就能<span class="hl2">自己回答所有问题</span></h1>
+    <p class="animate-in delay-2" style="margin-top:30px; font-size:1.5em; font-weight:700;">这张图，就是 <span class="hl1">Skill Graph</span></p>
+    <p class="animate-in delay-3" style="margin-top:16px; color:var(--text-dim);">节点 = 能力，边 = 依赖、协同、替代关系</p>
+  </div>
+</div>
+
+<div class="slide" data-section="sg" data-section-label="Skill Graph">
+  <div class="bg-glow glow-2"></div>
+  <div class="center">
+    <p class="animate-in" style="font-size:1.2em; color:var(--text-dim);">Part 1</p>
+    <h1 class="animate-in delay-1" style="font-size:3em;">Skill 的<span class="hl1">四级进化</span></h1>
+    <p class="animate-in delay-2 subtitle">从积木到生态</p>
+  </div>
+</div>
+
+<div class="slide" data-section="sg" data-section-label="Skill Graph">
+  <h2 class="center animate-in" style="margin-bottom:36px;">四级进化路线图</h2>
+  <div class="evolution-bar animate-in delay-1">
+    <div class="evo-step"><div class="evo-label">第一级</div><div class="evo-title" style="color:var(--c-teal);">内置编排</div><div class="evo-desc">人搭积木</div><div class="evo-val">线性 · 手动</div><span class="evo-connector">→</span></div>
+    <div class="evo-step"><div class="evo-label">第二级</div><div class="evo-title" style="color:var(--c-blue);">模型自主编排</div><div class="evo-desc">AI 当总指挥</div><div class="evo-val">智能 · 灵活</div><span class="evo-connector">→</span></div>
+    <div class="evo-step"><div class="evo-label">第三级</div><div class="evo-title" style="color:var(--c-purple);">Workflow Skills</div><div class="evo-desc">自由与规则的平衡</div><div class="evo-val">可控 · 合规</div><span class="evo-connector">→</span></div>
+    <div class="evo-step"><div class="evo-label">第四级</div><div class="evo-title" style="color:var(--c-yellow);">Skill Graph</div><div class="evo-desc">能力的网络化</div><div class="evo-val">网络 · 自进化</div></div>
+  </div>
+  <p class="animate-in delay-2" style="margin-top:32px; color:var(--text-dim); font-size:1.1em;">每一级<strong style="color:var(--text);">包含并超越</strong>前一级，不是替代关系</p>
+</div>
+
+<div class="slide" data-section="sg" data-section-label="Skill Graph">
+  <div class="level-num" style="color:var(--c-teal);">1</div>
+  <div class="left">
+    <h3 class="animate-in" style="color:var(--c-teal);">第一级</h3>
+    <h2 class="animate-in delay-1">内置逻辑编排 —— <span class="hl1">"人搭积木"</span></h2>
+    <p class="animate-in delay-2" style="margin-top:16px; color:var(--text-dim);">核心变化：Skill 不再是铁板一块，而是可以<strong style="color:var(--text);">组合</strong>了</p>
+    <div class="flow-box animate-in delay-2" style="margin-top:28px;"><div class="flow-node active-node">竞品分析</div><span class="flow-arrow">→</span><div class="flow-node active-node">文案生成</div><span class="flow-arrow">→</span><div class="flow-node active-node">合规审查</div></div>
+    <p class="animate-in delay-2" style="text-align:center; font-size:0.9em; color:var(--text-dim);">案例："商品上架"Skill — 三个子 Skill 串联成流水线</p>
+    <div class="two-col animate-in delay-3" style="margin-top:28px;">
+      <div class="card card-teal"><h3 style="color:var(--c-teal);">特征</h3><p>编排逻辑是<strong>人写死的</strong></p><p>类似于函数调用函数</p></div>
+      <div class="card" style="border-top:3px solid var(--text-dim);"><h3>局限</h3><p>100 个场景 = 100 条编排</p><p>每条流水线都需要人来设计</p></div>
+    </div>
+    <p class="animate-in delay-4" style="margin-top:20px; font-size:1.1em;">价值：2 小时 → <span class="hl1">10 分钟</span> ｜ 类比：<strong>乐高积木</strong>——怎么拼完全靠人决定</p>
+  </div>
+</div>
+
+<div class="slide" data-section="sg" data-section-label="Skill Graph">
+  <div class="level-num" style="color:var(--c-blue);">2</div>
+  <div class="left">
+    <h3 class="animate-in" style="color:var(--c-blue);">第二级</h3>
+    <h2 class="animate-in delay-1">模型自主编排 —— <span class="hl2">"AI 当总指挥"</span></h2>
+    <p class="animate-in delay-2" style="margin-top:16px; color:var(--text-dim);">核心变化：<strong style="color:var(--text);">谁来编排</strong>的决策权从人转移到了大模型</p>
+    <div class="card animate-in delay-2" style="margin-top:24px; border-left:3px solid var(--c-blue);">
+      <p style="color:var(--c-blue); font-size:0.9em; margin-bottom:8px;">用户："帮我准备下周一的客户汇报"</p>
+      <div class="flow-box" style="margin:12px 0; justify-content:flex-start; flex-wrap:wrap;">
+        <div class="flow-node" style="border-color:rgba(9,132,227,0.4);">CRM 查询</div><span class="flow-arrow" style="color:var(--c-blue);">→</span>
+        <div class="flow-node" style="border-color:rgba(9,132,227,0.4);">数据分析</div><span class="flow-arrow" style="color:var(--c-blue);">→</span>
+        <div class="flow-node" style="border-color:rgba(9,132,227,0.4);">图表生成</div><span class="flow-arrow" style="color:var(--c-blue);">→</span>
+        <div class="flow-node" style="border-color:rgba(9,132,227,0.4);">PPT 生成</div><span class="flow-arrow" style="color:var(--c-blue);">→</span>
+        <div class="flow-node" style="border-color:rgba(9,132,227,0.4);">话术润色</div>
+      </div>
+      <p style="font-size:0.9em; color:var(--text-dim);">AI 自主拆解 → 选择 Skill → 规划顺序 → 异常处理</p>
+    </div>
+    <p class="animate-in delay-3" style="margin-top:20px; font-size:1.15em;">编排成本从 <span style="color:var(--text-dim);">O(n)</span> 降到 <span class="hl2">O(1)</span> — 从"工具"变成"同事"</p>
+    <p class="animate-in delay-4" style="margin-top:12px; color:var(--c-yellow); font-size:1em;">⚠ 新问题：非确定性编排 — "写推文"可以，"审批贷款"不行</p>
+  </div>
+</div>
+
+<div class="slide" data-section="sg" data-section-label="Skill Graph">
+  <div class="level-num" style="color:var(--c-purple);">3</div>
+  <div class="left">
+    <h3 class="animate-in" style="color:var(--c-purple);">第三级</h3>
+    <h2 class="animate-in delay-1">Workflow Skills —— <span class="hl3">"自由与规则的平衡"</span></h2>
+    <p class="animate-in delay-2" style="margin-top:16px; color:var(--text-dim);">流程骨架是确定的，骨架内每一步用 AI Skill 增强</p>
+    <div class="flow-box animate-in delay-2" style="margin-top:24px;">
+      <div class="flow-node" style="border-color:rgba(108,92,231,0.5);"><div>申请提交</div><div style="font-size:0.7em; color:var(--c-purple); margin-top:4px;">↓ AI 信息提取</div></div>
+      <span class="flow-arrow" style="color:var(--c-purple);">→</span>
+      <div class="flow-node" style="border-color:rgba(108,92,231,0.5);"><div>风险评估</div><div style="font-size:0.7em; color:var(--c-purple); margin-top:4px;">↓ AI 风控模型</div></div>
+      <span class="flow-arrow" style="color:var(--c-purple);">→</span>
+      <div class="flow-node" style="border-color:rgba(108,92,231,0.5);"><div>人工审核</div><div style="font-size:0.7em; color:var(--c-purple); margin-top:4px;">↓ AI 辅助决策</div></div>
+      <span class="flow-arrow" style="color:var(--c-purple);">→</span>
+      <div class="flow-node" style="border-color:rgba(108,92,231,0.5);"><div>放款</div></div>
+    </div>
+    <div class="two-col animate-in delay-3" style="margin-top:24px;">
+      <div class="card card-purple"><h3 style="color:var(--c-purple);">确定性</h3><p>Workflow 定义"做什么、按什么顺序做"</p><p style="margin-top:6px;">步骤不可跳过 · 记录可审计 · 权限可控</p></div>
+      <div class="card card-teal"><h3 style="color:var(--c-teal);">智能性</h3><p>AI Skill 负责"每一步怎么做得更好"</p><p style="margin-top:6px;">两者结合 = <strong>可控的智能</strong></p></div>
+    </div>
+    <p class="animate-in delay-4" style="margin-top:16px; font-size:1.1em;">让 AI 在<span class="hl3">"笼子里跳舞"</span>—— 企业级落地的关键前提</p>
+  </div>
+</div>
+
+<div class="slide" data-section="sg" data-section-label="Skill Graph">
+  <div class="left">
+    <h3 class="animate-in" style="color:var(--c-purple);">Workflow Skills · 实际场景</h3>
+    <table class="scenario-table animate-in delay-1" style="margin-top:24px;">
+      <thead><tr><th>领域</th><th>确定性流程</th><th>AI Skill 增强点</th></tr></thead>
+      <tbody>
+        <tr><td>贷款审批</td><td>申请 → 风评 → 审核 → 放款</td><td>自动提取材料、异常模式检测</td></tr>
+        <tr><td>医疗诊断</td><td>问诊 → 检查 → 诊断 → 处方</td><td>影像识别、药物交互检查</td></tr>
+        <tr><td>合同审查</td><td>提交 → 条款审查 → 风险标注 → 批准</td><td>NLP 条款抽取、案例匹配</td></tr>
+        <tr><td>内容发布</td><td>创作 → 审核 → 排期 → 发布</td><td>内容生成、敏感词检测、SEO</td></tr>
+      </tbody>
+    </table>
+    <p class="animate-in delay-2" style="margin-top:24px; color:var(--text-dim); font-size:1.1em;">共同点：<strong style="color:var(--text);">流程合规性 > AI 灵活性</strong>，但 AI 让每一步更快更准</p>
+  </div>
+</div>
+
+<div class="slide" data-section="sg" data-section-label="Skill Graph">
+  <div class="bg-glow glow-1"></div><div class="bg-glow glow-3"></div>
+  <div class="center">
+    <p class="animate-in" style="font-size:1.2em; color:var(--text-dim);">第四级 — 关键跃迁</p>
+    <h1 class="animate-in delay-1" style="font-size:3em;"><span class="hl1">Skill Graph</span></h1>
+    <h2 class="animate-in delay-2" style="font-weight:300; font-size:1.5em; color:var(--text-dim);">从"线性流水线"进化为"图结构的能力网络"</h2>
+    <p class="animate-in delay-3" style="margin-top:24px; font-size:1.15em; max-width:700px;">前三级的隐含假设：Skill 之间是 <strong>链式的</strong> A → B → C<br>但现实中的任务是<span class="hl1">图状的</span></p>
+  </div>
+</div>
+
+<div class="slide" data-section="sg" data-section-label="Skill Graph">
+  <h2 class="center animate-in" style="margin-bottom:16px;">为什么是"图"而不是"链"？</h2>
+  <p class="animate-in delay-1 center" style="color:var(--text-dim); margin-bottom:28px;">真实任务的五种复杂关系</p>
+  <div class="three-col animate-in delay-2" style="max-width:900px;">
+    <div class="card card-teal" style="padding:20px;"><h3 style="font-size:1.1em; color:var(--c-teal);">扇入</h3><p>一个 Skill 依赖多个前置</p></div>
+    <div class="card card-blue" style="padding:20px;"><h3 style="font-size:1.1em; color:var(--c-blue);">扇出</h3><p>一个输出被多个后续消费</p></div>
+    <div class="card card-purple" style="padding:20px;"><h3 style="font-size:1.1em; color:var(--c-purple);">并行</h3><p>某些 Skill 可以同时执行</p></div>
+  </div>
+  <div class="two-col animate-in delay-3" style="margin-top:20px; max-width:600px;">
+    <div class="card card-yellow" style="padding:20px;"><h3 style="font-size:1.1em; color:var(--c-yellow);">替代</h3><p>互相替代实现容错</p></div>
+    <div class="card" style="padding:20px; border-top:3px solid var(--c-teal);"><h3 style="font-size:1.1em; color:var(--c-teal);">语义关联</h3><p>经常一起出现的 Skill</p></div>
+  </div>
+  <p class="animate-in delay-4" style="margin-top:24px; font-size:1.15em;"><span class="hl1">链只是图的一种特例</span>——图才是能力组织的本质结构</p>
+</div>
+
+<div class="slide" data-section="sg" data-section-label="Skill Graph">
+  <div class="left">
+    <h3 class="animate-in" style="color:var(--c-teal);">Skill Graph 带来的四个根本性变化</h3>
+    <div class="two-col animate-in delay-1" style="margin-top:24px;">
+      <div class="card card-teal"><h3 style="color:var(--c-teal);">① 自动编排</h3><p>用户描述需求 → Agent 在图上<strong>路径搜索</strong> → 自动规划最优执行序列</p><p style="margin-top:10px; color:var(--c-teal); font-size:0.9em;">一张图，服务无限场景</p></div>
+      <div class="card card-blue"><h3 style="color:var(--c-blue);">② 能力发现</h3><p>新 Skill 加入时，系统自动分析输入输出和语义 → <strong>自动建立连接</strong></p><p style="margin-top:10px; color:var(--c-blue); font-size:0.9em;">每新增一个 Skill，能力 +N 而非 +1</p></div>
+    </div>
+    <div class="two-col animate-in delay-2" style="margin-top:20px;">
+      <div class="card card-purple"><h3 style="color:var(--c-purple);">③ 故障容错</h3><p>某个 Skill 不可用？在图上自动搜索<strong>替代路径</strong></p><p style="margin-top:10px; color:var(--c-purple); font-size:0.9em;">从"单点崩溃"到"自动绕路"</p></div>
+      <div class="card card-yellow"><h3 style="color:var(--c-yellow);">④ 自进化</h3><p>高频组合加权、低成功率降级、新能力自动整合、长期未用的衰减</p><p style="margin-top:10px; color:var(--c-yellow); font-size:0.9em;">图谱在使用中越来越聪明</p></div>
+    </div>
+  </div>
+</div>
+
+<div class="slide" data-section="sg" data-section-label="Skill Graph">
+  <div class="center" style="max-width:800px;">
+    <h2 class="animate-in">故障容错：<span class="hl1">自动绕路</span></h2>
+    <div class="card animate-in delay-1" style="margin-top:28px; text-align:left; border-left:3px solid rgba(253,121,168,0.5);">
+      <p style="color:var(--text-dim); font-size:0.9em; margin-bottom:8px;">正常路径</p>
+      <div class="flow-box" style="justify-content:flex-start;"><div class="flow-node">数据查询</div><span class="flow-arrow">→</span><div class="flow-node" style="border-color:rgba(253,121,168,0.5); text-decoration:line-through; color:var(--text-dim);">SQL 分析 ✕</div><span class="flow-arrow">→</span><div class="flow-node">图表生成</div></div>
+    </div>
+    <div class="card animate-in delay-2" style="margin-top:16px; text-align:left; border-left:3px solid var(--c-teal);">
+      <p style="color:var(--c-teal); font-size:0.9em; margin-bottom:8px;">替代路径 — 自动切换</p>
+      <div class="flow-box" style="justify-content:flex-start;"><div class="flow-node active-node">数据查询</div><span class="flow-arrow">→</span><div class="flow-node active-node">Python 分析 ✓</div><span class="flow-arrow">→</span><div class="flow-node active-node">图表生成</div></div>
+    </div>
+    <p class="animate-in delay-3" style="margin-top:24px; font-size:1.2em; font-weight:500;">单点故障 ≠ 流程崩溃</p>
+  </div>
+</div>
+
+<div class="slide" data-section="sg" data-section-label="Skill Graph">
+  <h2 class="center animate-in" style="margin-bottom:30px;">四级进化<span class="hl1">总览</span></h2>
+  <div class="evolution-bar animate-in delay-1" style="margin-bottom:24px;">
+    <div class="evo-step"><div class="evo-title" style="color:var(--c-teal); font-size:0.95em;">内置编排</div><div class="evo-desc">人写死流程</div><div class="evo-val">价值：提效 10x</div><span class="evo-connector">→</span></div>
+    <div class="evo-step"><div class="evo-title" style="color:var(--c-blue); font-size:0.95em;">模型编排</div><div class="evo-desc">AI 动态规划</div><div class="evo-val">价值：自动化</div><span class="evo-connector">→</span></div>
+    <div class="evo-step"><div class="evo-title" style="color:var(--c-purple); font-size:0.95em;">Workflow</div><div class="evo-desc">确定性 + 智能</div><div class="evo-val">价值：可信赖</div><span class="evo-connector">→</span></div>
+    <div class="evo-step"><div class="evo-title" style="color:var(--c-yellow); font-size:0.95em;">Skill Graph</div><div class="evo-desc">图结构网络</div><div class="evo-val">价值：1+1 > N</div></div>
+  </div>
+  <div class="quote animate-in delay-2" style="border-left-color:var(--c-teal);">每一级不是替代前一级，而是<strong>包含并超越</strong>：<br>Skill Graph 内部可以有 Workflow Skills → Workflow 的节点可以由模型自主编排 → 模型编排的原子单元是内置编排的复合 Skill</div>
+</div>
+
+<div class="slide" data-section="sg" data-section-label="Skill Graph">
+  <div class="bg-glow glow-2"></div>
+  <div class="center">
+    <p class="animate-in" style="font-size:1.2em; color:var(--text-dim);">Part 2</p>
+    <h1 class="animate-in delay-1" style="font-size:3em;">Skill Graph <span class="hl1">落地形态</span></h1>
+    <p class="animate-in delay-2 subtitle">技术层 · 产品层 · 组织层</p>
+  </div>
+</div>
+
+<div class="slide" data-section="sg" data-section-label="Skill Graph">
+  <div class="left">
+    <h3 class="animate-in" style="color:var(--c-teal);">技术层</h3>
+    <h2 class="animate-in delay-1">LangGraph —— <span class="hl1">Agent 编排的事实标准</span></h2>
+    <p class="animate-in delay-1" style="color:var(--text-dim); margin-top:8px;">GitHub 30,000+ Stars ｜ 2026 年主流 AI Agent 框架</p>
+    <div class="two-col animate-in delay-2" style="margin-top:24px;">
+      <div><ul class="layer-list" style="max-width:100%;">
+        <li><span class="network-badge nb-teal">节点</span> 每个 Skill = StateGraph 节点</li>
+        <li><span class="network-badge nb-blue">边</span> 依赖、条件跳转、并行执行</li>
+        <li><span class="network-badge nb-purple">路径</span> 动态规划最优执行路径</li>
+        <li><span class="network-badge nb-yellow">安全</span> 检查点 + 人工介入</li>
+      </ul></div>
+      <div class="card" style="border:1px solid rgba(0,206,201,0.2); display:flex; flex-direction:column; justify-content:center;">
+        <p style="color:var(--c-teal); font-size:0.9em; margin-bottom:12px;">为什么用图而不是链？</p>
+        <p style="font-size:0.95em;">有<strong>分支</strong>（是否异常？）</p><p style="font-size:0.95em;">有<strong>并行</strong>（同时跑多路）</p><p style="font-size:0.95em;">有<strong>合并</strong>（汇入结果）</p>
+        <p style="margin-top:10px; color:var(--c-teal); font-size:0.9em;">链只是图的一种特例</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="slide" data-section="sg" data-section-label="Skill Graph">
+  <div class="left">
+    <h3 class="animate-in" style="color:var(--c-blue);">产品层</h3>
+    <h2 class="animate-in delay-1">Cursor Skills 生态 —— <span class="hl2">从个人到团队图谱</span></h2>
+    <p class="animate-in delay-1" style="color:var(--text-dim);">每个 SKILL.md = 节点 ｜ 触发条件 + 上下文依赖 = 隐式图关系</p>
+    <div class="sg-data-grid animate-in delay-2" style="margin-top:24px;">
+      <div class="sg-data-item"><div class="d-label">最活跃的 Skill 创建者</div><div class="d-value" style="color:var(--c-teal);">7/10 是产品和运营</div><div class="d-desc">最了解业务的人 = 最好的 Skill 作者</div></div>
+      <div class="sg-data-item"><div class="d-label">Skill 复用率</div><div class="d-value" style="color:var(--c-blue);">Top 20 均被 15+ 人使用</div><div class="d-desc">从"个人笔记"变成"团队资产"</div></div>
+      <div class="sg-data-item"><div class="d-label">新人上手时间</div><div class="d-value" style="color:var(--c-purple);">2 周 → 3 天</div><div class="d-desc">加载团队 Skill 后 AI 即按标准工作</div></div>
+      <div class="sg-data-item"><div class="d-label">Code Review 打回率</div><div class="d-value" style="color:var(--c-yellow);">35% → 12%</div><div class="d-desc">质量一致性大幅提升</div></div>
+    </div>
+    <p class="animate-in delay-3" style="margin-top:20px; color:var(--text-dim); font-size:1em;">案例来源：某 SaaS 200 人团队，8 个月 150+ Skill</p>
+  </div>
+</div>
+
+<div class="slide" data-section="sg" data-section-label="Skill Graph">
+  <div class="left">
+    <h3 class="animate-in" style="color:var(--c-purple);">组织层</h3>
+    <h2 class="animate-in delay-1"><span class="hl3">人机统一</span>技能图谱</h2>
+    <div class="two-col animate-in delay-2" style="margin-top:24px;">
+      <div class="card" style="border-top:3px solid #fdcb6e;"><h3 style="color:#fdcb6e;">✦ 人的技能节点</h3><p style="font-size:1em;">用户访谈 · 商业判断 · 现场演示 · 跨部门协调</p><p style="margin-top:10px; color:var(--c-yellow); font-size:0.9em;">需要共情、应变、说服力</p></div>
+      <div class="card card-teal"><h3 style="color:var(--c-teal);">● AI Skill 节点</h3><p style="font-size:1em;">数据抓取 · 统计分析 · 报告初稿 · 图表生成</p><p style="margin-top:10px; color:var(--c-teal); font-size:0.9em;">速度快、批量处理、不疲劳</p></div>
+    </div>
+    <div class="quote animate-in delay-3" style="margin-top:20px; border-left-color:var(--c-purple);"><strong>竞品调研项目分工示例：</strong><br>数据采集 → AI ｜ 用户访谈 → 人 ｜ 数据分析 → 人机协同 ｜ 报告撰写 → 人机协同 ｜ 汇报演示 → 人<br><span style="font-size:0.85em; color:var(--c-purple); font-style:normal; margin-top:8px; display:block;">分工逻辑：不是"谁的职级高"，而是"谁在这个技能节点上最强"</span></div>
+  </div>
+</div>
+
+<div class="slide" data-section="sg" data-section-label="Skill Graph">
+  <div class="bg-glow glow-1"></div>
+  <div class="center">
+    <p class="animate-in" style="font-size:1.2em; color:var(--text-dim);">Part 3</p>
+    <h1 class="animate-in delay-1" style="font-size:3em;">核心<span class="hl1">价值</span></h1>
+    <p class="animate-in delay-2 subtitle">为什么 Skill Graph 是质变而不是量变</p>
+  </div>
+</div>
+
+<div class="slide" data-section="sg" data-section-label="Skill Graph">
+  <div class="center">
+    <h2 class="animate-in">从"加法"到<span class="hl1">"乘法"</span></h2>
+    <div class="vs-container animate-in delay-1" style="margin-top:28px;">
+      <div class="vs-box old"><div class="vs-label" style="color:var(--text-dim);">散装 Skill</div><div class="vs-text" style="font-size:1.3em;">新增 1 个 = <strong>+1</strong> 能力</div><p style="font-size:0.9em; color:var(--text-dim); margin-top:8px;">线性增长，各自独立</p></div>
+      <div style="font-size:2em; color:var(--c-teal); display:flex; align-items:center;">→</div>
+      <div class="vs-box new"><div class="vs-label" style="color:var(--c-teal);">Skill Graph</div><div class="vs-text" style="font-size:1.3em;">新增 1 个 = <strong class="hl1">+N</strong> 能力</div><p style="font-size:0.9em; color:var(--c-teal); margin-top:8px;">N = 新建立的连接数</p></div>
+    </div>
+    <p class="animate-in delay-2" style="margin-top:28px; font-size:1.2em; max-width:700px;">这就是<span class="hl1">网络效应</span>——每一个新节点不只是增加了一个能力，<br>而是增加了所有已有节点与它之间的<strong>潜在组合</strong></p>
+  </div>
+</div>
+
+<div class="slide" data-section="sg" data-section-label="Skill Graph">
+  <div class="left">
+    <h2 class="animate-in">解决 AI 落地的<span class="hl2">三个核心难题</span></h2>
+    <table class="value-table animate-in delay-1" style="margin-top:24px;">
+      <tr><td style="font-weight:700;">AI 能干什么？</td><td style="color:var(--text-dim);">靠人脑记住有哪些 Skill</td><td style="color:var(--c-teal);">→ 图谱自动发现能力组合</td></tr>
+      <tr><td style="font-weight:700;">出错了怎么办？</td><td style="color:var(--text-dim);">整个流程重来</td><td style="color:var(--c-teal);">→ 图上自动绕路</td></tr>
+      <tr><td style="font-weight:700;">新场景怎么接？</td><td style="color:var(--text-dim);">找人重新编排</td><td style="color:var(--c-teal);">→ AI 搜索新路径，零人工</td></tr>
+    </table>
+    <p class="animate-in delay-2" style="margin-top:28px; font-size:1.15em; color:var(--text-dim);">核心差异：散装 Skill 每个问题都需要<strong style="color:var(--text);">人来回答</strong>，Skill Graph 让<strong class="hl1">系统自动回答</strong></p>
+  </div>
+</div>
+
+<div class="slide" data-section="sg" data-section-label="Skill Graph">
+  <h2 class="center animate-in" style="margin-bottom:28px;">Skill Graph 跟<span class="hl2">你</span>有什么关系？</h2>
+  <div class="four-col animate-in delay-1">
+    <div class="card card-teal" style="padding:24px;"><h3 style="color:var(--c-teal); font-size:1.1em;">产品经理</h3><p>不再为每个场景写编排逻辑，只需定义 Skill 节点和关系</p></div>
+    <div class="card card-blue" style="padding:24px;"><h3 style="color:var(--c-blue); font-size:1.1em;">运营</h3><p>你的 SOP 就是 Skill 节点的最佳素材，业务规则就是图上的"边"</p></div>
+    <div class="card card-purple" style="padding:24px;"><h3 style="color:var(--c-purple); font-size:1.1em;">开发者</h3><p>从"写业务逻辑"变成"定义 Skill 接口"——更解耦、更可复用</p></div>
+    <div class="card card-yellow" style="padding:24px;"><h3 style="color:var(--c-yellow); font-size:1.1em;">管理者</h3><p>团队能力变成可视化图谱，看到缺口、冗余和关键路径</p></div>
+  </div>
+</div>
+
+<div class="slide" data-section="sg" data-section-label="Skill Graph">
+  <div class="bg-glow glow-2"></div>
+  <div class="center">
+    <p class="animate-in" style="font-size:1.2em; color:var(--text-dim);">Part 4</p>
+    <h1 class="animate-in delay-1" style="font-size:3em;">如何<span class="hl1">构建</span>？</h1>
+    <p class="animate-in delay-2 subtitle">不需要一步到位，让它从实践中生长</p>
+  </div>
+</div>
+
+<div class="slide" data-section="sg" data-section-label="Skill Graph">
+  <h2 class="center animate-in" style="margin-bottom:30px;">三阶段渐进路径</h2>
+  <div class="action-timeline animate-in delay-1">
+    <div class="action-card"><div style="position:absolute;top:0;left:0;right:0;height:4px;background:linear-gradient(135deg,#00cec9,#00b894);"></div><div class="time-label" style="color:var(--c-teal);">阶段 1 · 现在就能做</div><h3 style="font-size:1.2em; margin-bottom:10px;">先有节点</h3><p>盘点重复性工作</p><p>把高频任务封装成 Skill</p><p>建立共享 Skill 仓库</p><p style="margin-top:12px; font-size:0.85em; color:var(--c-teal);">哪怕只是一个共享文件夹</p></div>
+    <div class="action-card"><div style="position:absolute;top:0;left:0;right:0;height:4px;background:linear-gradient(135deg,#00cec9,#0984e3);"></div><div class="time-label" style="color:var(--c-blue);">阶段 2 · 1-3 个月</div><h3 style="font-size:1.2em; margin-bottom:10px;">发现连接</h3><p>分析 Skill 使用模式</p><p>标注输入输出类型</p><p>识别替代关系</p><p style="margin-top:12px; font-size:0.85em; color:var(--c-blue);">隐含的"边"就在使用数据里</p></div>
+    <div class="action-card"><div style="position:absolute;top:0;left:0;right:0;height:4px;background:linear-gradient(135deg,#0984e3,#6c5ce7);"></div><div class="time-label" style="color:var(--c-purple);">阶段 3 · 3-6 个月</div><h3 style="font-size:1.2em; margin-bottom:10px;">构建图谱</h3><p>可视化 Skill Graph</p><p>引入编排框架</p><p>建立反馈循环</p><p style="margin-top:12px; font-size:0.85em; color:var(--c-purple);">跟踪成功率，淘汰低效 Skill</p></div>
+  </div>
+  <p class="animate-in delay-2" style="margin-top:24px; font-size:1.1em; color:var(--text-dim);">核心理念：<strong style="color:var(--text);">先有节点，再发现连接，最终形成网络</strong></p>
+</div>
+
+<div class="slide" data-section="sg" data-section-label="Skill Graph">
+  <div class="center" style="margin-bottom:30px;">
+    <h2 class="animate-in">Skill Graph 的<span class="hl1">三句话</span></h2>
+  </div>
+  <div class="three-quotes">
+    <div class="q-item animate-in delay-1"><span class="q-num" style="color:var(--c-teal);">1</span><span class="q-text">Skill 的进化终点不是更强的单个 Skill，而是 Skill 之间的<strong>连接方式</strong>。</span></div>
+    <div class="q-item animate-in delay-2"><span class="q-num" style="color:var(--c-blue);">2</span><span class="q-text">Skill Graph 的核心价值是<strong>网络效应</strong>——散装是加法，图谱是乘法。</span></div>
+    <div class="q-item animate-in delay-3"><span class="q-num" style="color:var(--c-purple);">3</span><span class="q-text">不要试图"设计"完美图谱，而是让它<strong>从实践中生长</strong>——就像互联网本身一样。</span></div>
+  </div>
+</div>
+
+<div class="slide" data-section="sg" data-section-label="Skill Graph">
+  <div class="bg-glow glow-1"></div><div class="bg-glow glow-2"></div><div class="bg-glow glow-3"></div>
+  <div class="center">
+    <div class="final-text animate-in">单个 Skill 是<span style="color:var(--text-dim);">一滴水</span><br>Skill Graph 是<span class="hl1">一片海</span></div>
+    <h2 class="animate-in delay-1" style="margin-top:36px; font-size:2em;"><span class="hl2">连接</span>，才是能力的本质</h2>
+  </div>
+</div>
+
+<!-- Navigation -->
 <div class="nav" id="nav"></div>
 <div class="page-num" id="pageNum"></div>
 <div class="hint">← → 或点击翻页</div>
@@ -970,73 +872,90 @@
   const nav = document.getElementById('nav');
   const pageNum = document.getElementById('pageNum');
   const progress = document.getElementById('progress');
+  const sectionTag = document.getElementById('sectionTag');
   let current = 0;
   const total = slides.length;
 
+  const sectionColors = {
+    brain:  { dot: '#6c5ce7', bar: 'linear-gradient(135deg, #6c5ce7, #a29bfe)' },
+    bridge: { dot: '#fd79a8', bar: 'linear-gradient(135deg, #fd79a8, #00cec9)' },
+    sg:     { dot: '#00cec9', bar: 'linear-gradient(135deg, #00cec9, #0984e3)' }
+  };
+
   for (let i = 0; i < total; i++) {
     const dot = document.createElement('div');
-    dot.className = 'nav-dot' + (i === 0 ? ' active' : '');
+    dot.className = 'nav-dot' + (i === 0 ? ' active sec-' + slides[0].dataset.section : '');
     dot.onclick = () => goTo(i);
     nav.appendChild(dot);
   }
 
+  function updateSection() {
+    const sec = slides[current].dataset.section;
+    const label = slides[current].dataset.sectionLabel || '';
+    const colors = sectionColors[sec] || sectionColors.brain;
+    progress.style.background = colors.bar;
+    sectionTag.textContent = label;
+    sectionTag.className = 'section-tag sec-' + sec;
+    document.body.style.background = getComputedStyle(slides[current]).getPropertyValue('--bg-dark').trim() || '#0a0a1a';
+    document.querySelectorAll('.nav-dot').forEach((d, i) => {
+      d.classList.remove('active', 'sec-brain', 'sec-bridge', 'sec-sg');
+      if (i === current) d.classList.add('active', 'sec-' + sec);
+    });
+  }
+
   function goTo(n) {
     if (n < 0 || n >= total || n === current) return;
-    slides[current].classList.remove('active');
-    slides[current].classList.add(n > current ? 'prev' : '');
-    setTimeout(() => slides[current === 0 ? 0 : current].classList.remove('prev'), 600);
+    const forward = n > current;
 
-    const old = current;
+    slides[current].classList.remove('active');
+    if (forward) {
+      slides[current].classList.add('prev');
+    }
+
     current = n;
+
+    if (!forward) {
+      slides[current].style.transition = 'none';
+      slides[current].classList.add('prev');
+      slides[current].offsetHeight;
+      slides[current].style.transition = '';
+    }
+
     slides[current].classList.remove('prev');
     slides[current].classList.add('active');
 
-    document.querySelectorAll('.nav-dot').forEach((d, i) => {
-      d.classList.toggle('active', i === current);
-    });
+    setTimeout(() => {
+      slides.forEach(s => { if (!s.classList.contains('active')) s.classList.remove('prev'); });
+    }, 600);
 
     pageNum.textContent = (current + 1) + ' / ' + total;
     progress.style.width = ((current + 1) / total * 100) + '%';
-
-    // Reset animations
+    updateSection();
     slides[current].querySelectorAll('.animate-in, .checklist li').forEach(el => {
-      el.style.animation = 'none';
-      el.offsetHeight;
-      el.style.animation = '';
+      el.style.animation = 'none'; el.offsetHeight; el.style.animation = '';
     });
   }
 
   document.addEventListener('keydown', e => {
-    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'ArrowDown') {
-      e.preventDefault();
-      goTo(current + 1);
-    }
-    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
-      e.preventDefault();
-      goTo(current - 1);
-    }
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'ArrowDown') { e.preventDefault(); goTo(current + 1); }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); goTo(current - 1); }
   });
 
-  // Touch support
   let touchStartX = 0;
   document.addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; });
   document.addEventListener('touchend', e => {
     const diff = touchStartX - e.changedTouches[0].clientX;
-    if (Math.abs(diff) > 50) {
-      diff > 0 ? goTo(current + 1) : goTo(current - 1);
-    }
+    if (Math.abs(diff) > 50) { diff > 0 ? goTo(current + 1) : goTo(current - 1); }
   });
 
-  // Click to advance (right half) or go back (left half)
   document.addEventListener('click', e => {
     if (e.target.closest('.nav') || e.target.closest('.checklist')) return;
-    const x = e.clientX / window.innerWidth;
-    x > 0.5 ? goTo(current + 1) : goTo(current - 1);
+    e.clientX / window.innerWidth > 0.5 ? goTo(current + 1) : goTo(current - 1);
   });
 
-  // Init
   pageNum.textContent = '1 / ' + total;
   progress.style.width = (1 / total * 100) + '%';
+  updateSection();
 </script>
 </body>
 </html>
